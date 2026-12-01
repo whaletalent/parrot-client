@@ -1,22 +1,13 @@
-import Vue from 'vue'
-import Router from 'vue-router'
-import Home from './views/Home.vue'
-import Chat from './views/Chat.vue'
+import { createRouter, createWebHashHistory } from "vue-router";
+import Home from "./views/Home.vue";
+import Chat from "./views/Chat.vue";
 
-
-Vue.use(Router)
-
-export default new Router({
+// Hash history, as before: links like /#/chat/nick/blue keep working and the
+// server only needs to serve index.html.
+export default createRouter({
+  history: createWebHashHistory(),
   routes: [
-    {
-      path: '/',
-      name: 'home',
-      component: Home
-    },
-    {
-      path: '/chat/:nick/:color',
-      name: 'chat',
-      component: Chat
-    }
-  ]
-})
+    { path: "/", name: "home", component: Home },
+    { path: "/chat/:nick/:color", name: "chat", component: Chat },
+  ],
+});

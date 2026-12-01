@@ -1,7 +1,9 @@
-import Vue from 'vue'
-import Vuetify from 'vuetify/lib'
-import 'vuetify/src/stylus/app.styl'
+import "vuetify/styles";
+import { createVuetify } from "vuetify";
+import { aliases, md } from "vuetify/iconsets/md";
 
-Vue.use(Vuetify, {
-  iconfont: 'md',
-})
+// Material Icons font (loaded in index.html), as in the original app.
+export default createVuetify({
+  icons: { defaultSet: "md", aliases, sets: { md } },
+  theme: { defaultTheme: "dark" },
+});

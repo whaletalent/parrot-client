@@ -1,72 +1,74 @@
 <template>
-  <v-container fluid fill-height>
-    <v-layout align-center justify-center>
-      <v-flex xs12 sm8 md4>
-        <v-card light class="elevation-12">
-          <v-layout align-center justify-center>
-            <img src="@/assets/parrot.svg" aspect-ratio="1.7">
-          </v-layout>
+  <v-container class="fill-height" fluid>
+    <v-row align="center" justify="center">
+      <v-col cols="12" sm="8" md="4">
+        <v-card theme="light" elevation="12">
+          <div class="d-flex justify-center pt-4">
+            <img src="@/assets/parrot.svg" alt="Parrot" />
+          </div>
           <v-card-text>
-            <v-form>
+            <v-form ref="form" @submit.prevent="enter">
               <v-text-field
-                v-validate="'required'"
-                :rules="[v => !!v || 'Nickname is required']"
+                v-model="nickName"
+                :rules="[(v) => !!v?.trim() || 'Nickname is required']"
                 :color="themeColor"
                 prepend-icon="person"
                 name="login"
                 label="Nickname"
                 type="text"
-                v-model="nickName"
-              ></v-text-field>
+              />
               <v-select
+                v-model="themeColor"
                 :color="themeColor"
                 prepend-icon="color_lens"
                 :items="items"
                 label="Theme"
-                v-model="themeColor"
-              ></v-select>
+              />
             </v-form>
           </v-card-text>
           <v-card-actions>
-            <v-spacer></v-spacer>
-            <v-btn dark @click="enter()" :color="themeColor">Enter Chat</v-btn>
+            <v-spacer />
+            <v-btn variant="flat" :color="themeColor" @click="enter">
+              Enter Chat
+            </v-btn>
           </v-card-actions>
         </v-card>
-      </v-flex>
-    </v-layout>
+      </v-col>
+    </v-row>
   </v-container>
 </template>
 
-<script>
-export default {
-  data: () => ({
-    drawer: null,
-    items: [
-      "red",
-      "pink",
-      "purple",
-      "deep-purple",
-      "indigo",
-      "blue",
-      "light-blue",
-      "cyan",
-      "teal",
-      "green",
-      "light-green",
-      "amber",
-      "orange",
-      "deep-orange"
-    ],
-    themeColor: "blue",
-    nickName: ""
-  }),
-  methods: {
-    enter() {
-      this.$router.push({
-        name: "chat",
-        params: { nick: this.nickName, color: this.themeColor }
-      });
-    }
-  }
-};
+<script setup>
+import { ref } from "vue";
+import { useRouter } from "vue-router";
+
+const router = useRouter();
+const form = ref(null);
+const items = [
+  "red",
+  "pink",
+  "purple",
+  "deep-purple",
+  "indigo",
+  "blue",
+  "light-blue",
+  "cyan",
+  "teal",
+  "green",
+  "light-green",
+  "amber",
+  "orange",
+  "deep-orange",
+];
+const themeColor = ref("blue");
+const nickName = ref("");
+
+async function enter() {
+  const { valid } = await form.value.validate();
+  if (!valid) return;
+  router.push({
+    name: "chat",
+    params: { nick: nickName.value.trim(), color: themeColor.value },
+  });
+}
 </script>

@@ -1,55 +1,66 @@
-const express = require('express')
-const port = process.env.PORT || 8080
+import { createServer } from "node:http";
+import { fileURLToPath } from "node:url";
+import express from "express";
+import { Server } from "socket.io";
 
-const app = express()
+const port = process.env.PORT || 8080;
+const dist = fileURLToPath(new URL("./dist", import.meta.url));
 
-let users = []
+const app = express();
+const httpServer = createServer(app);
+const io = new Server(httpServer, {
+  // allow the Vite dev server (another origin) during development
+  cors: { origin: process.env.CORS_ORIGIN ?? "*" },
+});
 
-app.use(express.static(__dirname + "/dist/"))
+/** Users in the chat, keyed by socket id. */
+let users = [];
 
-app.get("/", (req, res) => {
-    res.sendFile(__dirname+'/dist/index.html')
-})
 app.use((req, res, next) => {
-    res.header("Access-Control-Allow-Origin", "*");
-    res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept");
-    next();
+  res.header("Access-Control-Allow-Origin", "*");
+  res.header(
+    "Access-Control-Allow-Headers",
+    "Origin, X-Requested-With, Content-Type, Accept",
+  );
+  next();
 });
 
-app.get('/online', (req, res) =>{
-    res.send(users); 
+app.get("/online", (req, res) => {
+  res.send(users);
 });
 
-const server = app.listen(port, () => {
-    console.log(`running at port ${port}`);
+app.use(express.static(dist));
+// the client uses hash routes, so every other GET gets the app shell
+app.get("/{*path}", (req, res) => {
+  res.sendFile("index.html", { root: dist });
 });
 
-const io = require('socket.io')(server);
+io.on("connection", (socket) => {
+  console.log("new socket:", socket.id);
 
-io.on('connection', (socket) => {
-    let sessionid = socket.id;
-    let dcid
-    console.log('new socket: ', socket.id)
-    //df disconnect
-    socket.on('disconnect', (data) =>{
-        console.log('disconnect emmited')
-        dcid = users.findIndex(item => item.id == sessionid)
-        if(dcid != -1){
-            console.log('closed socket: ', dcid)
-            users.splice(dcid, 1);
-        }
-        io.emit('disconnect', data)
-    })
-    //created socket and entered chat
-    socket.on('CREATED', (data) => {
-        data.id = sessionid
-        users.push(data)
-        io.emit('CREATED', data)
-    })
-    //message
-    socket.on('SEND_MESSAGE', (data) => {
-        io.emit('MESSAGE', data)
-    })
+  // entered the chat
+  socket.on("CREATED", (data) => {
+    const user = { ...data, id: socket.id };
+    users = users.filter((u) => u.id !== socket.id).concat(user);
+    io.emit("CREATED", user);
+  });
+
+  // message to everyone
+  socket.on("SEND_MESSAGE", (data) => {
+    io.emit("MESSAGE", data);
+  });
+
+  // "disconnect" is reserved in Socket.IO 3+, so leaving is announced as USER_LEFT
+  socket.on("disconnect", () => {
+    const before = users.length;
+    users = users.filter((u) => u.id !== socket.id);
+    if (users.length !== before) {
+      console.log("closed socket:", socket.id);
+      io.emit("USER_LEFT", { id: socket.id });
+    }
+  });
 });
 
-
+httpServer.listen(port, () => {
+  console.log(`running at port ${port}`);
+});

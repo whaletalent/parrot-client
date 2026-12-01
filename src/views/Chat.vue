@@ -1,228 +1,233 @@
 <template>
-  <div>
-    <v-app dark>
-      <v-alert
-        class="alert"
-        v-show="this.socket.disconnected"
-        :value="true"
-        :color="responsePServer.alertColor"
-      >
-        <v-icon class="loop">{{responsePServer.icon}}</v-icon>
-        {{responsePServer.msg}}
-      </v-alert>
-      <v-navigation-drawer v-model="drawer" app v-show="this.socket.connected">
+  <v-app>
+    <v-alert
+      v-if="!connected"
+      class="alert ma-4"
+      :color="serverStatus.color"
+      :icon="false"
+    >
+      <v-icon v-if="serverStatus.icon" class="loop">{{
+        serverStatus.icon
+      }}</v-icon>
+      {{ serverStatus.msg }}
+    </v-alert>
+
+    <template v-else>
+      <v-navigation-drawer v-model="drawer">
         <v-list>
-          <v-list-tile>
-            <v-list-tile-title class="title">Users Online</v-list-tile-title>
-          </v-list-tile>
+          <v-list-item>
+            <v-list-item-title class="text-h6">Users Online</v-list-item-title>
+          </v-list-item>
           <v-alert
-            class="alert"
-            v-show="fechOk == false"
-            :value="true"
-            :color="responsePUsers.alertColor"
+            v-if="!fetchOk"
+            class="alert ma-2"
+            :color="usersStatus.color"
+            density="compact"
           >
-            <v-icon class="loop">{{responsePUsers.icon}}</v-icon>
-            {{responsePUsers.msg}}
+            <v-icon v-if="usersStatus.icon" class="loop">{{
+              usersStatus.icon
+            }}</v-icon>
+            {{ usersStatus.msg }}
           </v-alert>
           <v-alert
-            v-for="(user, index) of users"
-            :key="index"
-            :value="true"
-            :color="user.color"
-          >{{user.nick}}</v-alert>
+            v-for="u of users"
+            :key="u.id"
+            class="ma-2"
+            :color="u.color"
+            density="compact"
+            >{{ u.nick }}</v-alert
+          >
         </v-list>
       </v-navigation-drawer>
-      <v-toolbar app :color="this.userColor" v-show="this.socket.connected">
-        <v-toolbar-side-icon @click.stop="drawer = !drawer"></v-toolbar-side-icon>
-        <v-toolbar-title>Parrot</v-toolbar-title>
-        <v-spacer></v-spacer>
-        <v-tooltip bottom>
-          <template v-slot:activator="{ on }">
-            <BreadcrumbItem>
-              <v-btn icon href="https://vuetifyjs.com/en/" target="_blank">
-                <v-icon v-on="on">fab fa-vuejs</v-icon>
-              </v-btn>
-            </BreadcrumbItem>
-          </template>
-          <span>Made With Vuetify</span>
-        </v-tooltip>
-        <v-tooltip bottom>
-          <template v-slot:activator="{ on }">
-            <BreadcrumbItem>
-              <v-btn icon href="https://github.com/whaletalent/parrot-client" target="_blank">
-                <v-icon v-on="on">fab fa-github-alt</v-icon>
-              </v-btn>
-            </BreadcrumbItem>
-          </template>
-          <span>View code on Github</span>
-        </v-tooltip>
 
-        <v-avatar>
-          <img src="@/assets/parrotIco.svg" alt="ParrotLogo">
+      <v-app-bar :color="userColor">
+        <v-app-bar-nav-icon @click.stop="drawer = !drawer" />
+        <v-app-bar-title>Parrot</v-app-bar-title>
+        <v-tooltip text="Made With Vuetify" location="bottom">
+          <template #activator="{ props }">
+            <v-btn
+              v-bind="props"
+              icon
+              href="https://vuetifyjs.com/"
+              target="_blank"
+              aria-label="Made With Vuetify"
+            >
+              <i class="fab fa-vuejs" aria-hidden="true" />
+            </v-btn>
+          </template>
+        </v-tooltip>
+        <v-tooltip text="View code on Github" location="bottom">
+          <template #activator="{ props }">
+            <v-btn
+              v-bind="props"
+              icon
+              href="https://github.com/whaletalent/parrot-client"
+              target="_blank"
+              aria-label="View code on Github"
+            >
+              <i class="fab fa-github-alt" aria-hidden="true" />
+            </v-btn>
+          </template>
+        </v-tooltip>
+        <v-avatar class="mr-2">
+          <img class="logo" src="@/assets/parrotIco.svg" alt="ParrotLogo" />
         </v-avatar>
-      </v-toolbar>
-      <v-content>
-        <v-container fluid v-show="this.socket.connected" class="messageContainer">
-          <div v-for="(msg, index) in messages" :key="index">
-            <v-alert :value="true" :color="msg.color"
-            style="overflow-wrap: break-word !important;" height="auto">
-              <b>{{ msg.user }}</b>
-              {{ msg.message }}
-            </v-alert>
-          </div>
-          <br>
-          <br>
-          <br>
-          <br>
-          <br>
-          <p ref="scroll"></p>
+      </v-app-bar>
+
+      <v-main>
+        <v-container fluid class="messageContainer">
+          <v-alert
+            v-for="(msg, index) in messages"
+            :key="index"
+            class="mb-2"
+            :color="msg.color"
+            style="overflow-wrap: break-word"
+          >
+            <b>{{ msg.user }}</b>
+            {{ msg.message }}
+          </v-alert>
+          <p ref="scroll" />
         </v-container>
-      </v-content>
-      <v-footer color="#303030" inset app v-show="this.socket.connected">
-        <v-layout justify-center row wrap>
-          <v-flex xs10>
+      </v-main>
+
+      <v-footer app color="#303030">
+        <v-row justify="center">
+          <v-col cols="10">
             <v-text-field
-              :rules="this.rules"
-              maxlength="226"
-              :color="this.userColor"
               v-model="message"
-              append-outer-icon="send"
-              box
+              :rules="rules"
+              maxlength="226"
+              :color="userColor"
+              append-icon="send"
+              variant="filled"
               clear-icon="cancel"
               clearable
               label="Enter your message here"
-              type="message"
               @keyup.enter="sendMessage"
-              @click:append-outer="sendMessage"
-              @click:clear="clearMessage"
-            ></v-text-field>
-          </v-flex>
-        </v-layout>
+              @click:append="sendMessage"
+              @click:clear="message = ''"
+            />
+          </v-col>
+        </v-row>
       </v-footer>
-    </v-app>
-  </div>
+    </template>
+  </v-app>
 </template>
-<script>
-import io from "socket.io-client";
-export default {
-  data: () => ({
-    drawer: null,
-    responsePServer: {
-      msg: "Connecting to Parrot server...",
-      alertColor: "blue",
-      icon: "loop"
-    },
-    responsePUsers: {
-      msg: "Getting online users",
-      alertColor: "blue",
-      icon: "loop"
-    },
-    users: [],
-    fechOk: false,
-    user: "",
-    userColor: "",
-    userId: "",
-    message: "",
-    messages: [],
-    rules: [v => v.length <= 225 || 'Max 225 characters'],
-    socket: io('https://parrot-chat-server.herokuapp.com/')
-  }),
-  methods: {
-    sendMessage(e) {
-      e.preventDefault();
-      if(this.message){
-        this.socket.emit("SEND_MESSAGE", {
-          color: this.userColor,
-          user: this.user,
-          message: this.message
-        });
-      }
-      this.message = "";
-    },
-    clearMessage() {
-      this.message = "";
-    },
-    openWindow(link) {
-      let route = this.$router.resolve({ path: link });
-      window.open(route.href, "_blank");
-      //window.open(link, "_blank");
-    },
-    getUsersOnline() {
-      fetch("https://parrot-chat-server.herokuapp.com/online", {
-        method: "get"
-      })
-        .then(response => response.json())
-        .then(usersOnline => {
-          this.users = usersOnline;
-          this.fechOk = true;
-        })
-        .catch(err => {
-          console.log(err);
-          this.responsePUsers.alertColor = "red";
-          this.responsePUsers.msg =
-            "Error getting online users. Try again later";
-          this.responsePUsers.icon = "";
-        });
-    }
-  },
-  created() {
-    if (this.socket.disconnected) {
-      setTimeout(() => {
-        this.responsePServer = {
-          msg: "Parrot Server error. Try again later",
-          color: "red",
-          icon: ""
-        };
-      }, 5000);
-    }
-    //socket.emit (this user to server)
-    //socket.on (for all users to server)
-    this.user = this.$route.params.nick;
-    this.userColor = this.$route.params.color;
-    this.userId = JSON.stringify(this.socket.id);
-    //entered chat listener
-    this.socket.emit("CREATED", {
-      id: this.userId,
-      nick: this.user,
-      color: this.userColor
-    });
-    this.socket.on("CREATED", data => {
-      // url (required), options (optional)
-      this.getUsersOnline();
-    });
-    this.socket.on("disconnect", data => {
-      this.getUsersOnline();
-    });
-  },
-  beforeRouteLeave(to, from, next) {
-    const answer = window.confirm("Do you really want to leave?");
-    if (answer) {
-      location.reload();
-      next();
-    } else {
-      next(false);
-    }
-  },
-  mounted() {
-    this.socket.on("MESSAGE", data => {
-      this.messages.push(data);
-      //auto Scroll
-      this.$refs.scroll.scrollIntoView({ block: "end", behavior: "smooth" });
+
+<script setup>
+import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import { onBeforeRouteLeave, useRoute } from "vue-router";
+import { io } from "socket.io-client";
+
+// Same origin by default (server.js serves the app and the socket; in dev the
+// Vite proxy forwards /socket.io). VITE_SERVER_URL points elsewhere if needed.
+const serverUrl = import.meta.env.VITE_SERVER_URL ?? "";
+const socket = io(serverUrl || undefined);
+
+const route = useRoute();
+const user = route.params.nick;
+const userColor = route.params.color;
+
+const drawer = ref(null);
+const connected = ref(socket.connected);
+const serverStatus = ref({
+  msg: "Connecting to Parrot server...",
+  color: "blue",
+  icon: "loop",
+});
+const usersStatus = ref({
+  msg: "Getting online users",
+  color: "blue",
+  icon: "loop",
+});
+const users = ref([]);
+const fetchOk = ref(false);
+const message = ref("");
+const messages = ref([]);
+const scroll = ref(null);
+const rules = [(v) => (v ?? "").length <= 225 || "Max 225 characters"];
+
+function sendMessage(e) {
+  e?.preventDefault?.();
+  if (message.value) {
+    socket.emit("SEND_MESSAGE", {
+      color: userColor,
+      user,
+      message: message.value,
     });
   }
-};
+  message.value = "";
+}
+
+async function getUsersOnline() {
+  try {
+    const res = await fetch(`${serverUrl}/online`);
+    users.value = await res.json();
+    fetchOk.value = true;
+  } catch (err) {
+    console.log(err);
+    usersStatus.value = {
+      msg: "Error getting online users. Try again later",
+      color: "red",
+      icon: "",
+    };
+  }
+}
+
+const failTimer = setTimeout(() => {
+  if (!socket.connected) {
+    serverStatus.value = {
+      msg: "Parrot Server error. Try again later",
+      color: "red",
+      icon: "",
+    };
+  }
+}, 5000);
+
+socket.on("connect", () => {
+  connected.value = true;
+  socket.emit("CREATED", { nick: user, color: userColor });
+});
+socket.on("disconnect", () => {
+  connected.value = false;
+});
+socket.on("CREATED", getUsersOnline);
+socket.on("USER_LEFT", getUsersOnline);
+
+onMounted(() => {
+  socket.on("MESSAGE", async (data) => {
+    messages.value.push(data);
+    // auto scroll
+    await nextTick();
+    scroll.value?.scrollIntoView({ block: "end", behavior: "smooth" });
+  });
+});
+
+onBeforeRouteLeave(() => {
+  return window.confirm("Do you really want to leave?");
+});
+
+onBeforeUnmount(() => {
+  clearTimeout(failTimer);
+  socket.disconnect();
+});
 </script>
+
 <style scoped>
 .messageContainer {
   display: flex;
   flex-direction: column;
-  float: left;
 }
 .loop {
   animation: loader 1s infinite;
 }
 .alert {
   vertical-align: middle;
+}
+.logo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 @keyframes loader {
   from {
@@ -232,5 +237,4 @@ export default {
     transform: rotate(360deg);
   }
 }
-
 </style>
