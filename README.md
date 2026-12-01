@@ -27,4 +27,6 @@ npm run lint
 npm run build
 ```
 
-`PARROT_SERVER` changes where the dev proxy points, and `VITE_SERVER_URL` makes the client talk to a chat server on another origin.
+`PARROT_SERVER` changes where the dev proxy points, and `VITE_SERVER_URL` makes the client talk to a chat server on another origin. The server only accepts same-origin connections unless `CORS_ORIGIN` names the client's origin (for example `CORS_ORIGIN=https://example.github.io`).
+
+The server checks every event: a nickname up to 40 characters, messages up to 225, and the sender's name and colour always come from its own record.

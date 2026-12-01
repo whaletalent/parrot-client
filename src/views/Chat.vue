@@ -1,8 +1,9 @@
 <template>
   <v-app>
+    <!-- connection state sits on top; the chat stays mounted during drops -->
     <v-alert
       v-if="!connected"
-      class="alert ma-4"
+      class="alert status ma-4"
       :color="serverStatus.color"
       :icon="false"
     >
@@ -12,7 +13,7 @@
       {{ serverStatus.msg }}
     </v-alert>
 
-    <template v-else>
+    <template v-if="everConnected">
       <v-navigation-drawer v-model="drawer">
         <v-list>
           <v-list-item>
@@ -96,7 +97,8 @@
             <v-text-field
               v-model="message"
               :rules="rules"
-              maxlength="226"
+              :maxlength="MAX_MESSAGE"
+              :disabled="!connected"
               :color="userColor"
               append-icon="send"
               variant="filled"
@@ -121,7 +123,9 @@ import { io } from "socket.io-client";
 
 // Same origin by default (server.js serves the app and the socket; in dev the
 // Vite proxy forwards /socket.io). VITE_SERVER_URL points elsewhere if needed.
-const serverUrl = import.meta.env.VITE_SERVER_URL ?? "";
+const serverUrl = (import.meta.env.VITE_SERVER_URL ?? "").replace(/\/+$/, "");
+const MAX_MESSAGE = 225;
+const CONNECT_TIMEOUT_MS = 5000;
 const socket = io(serverUrl || undefined);
 
 const route = useRoute();
@@ -130,6 +134,7 @@ const userColor = route.params.color;
 
 const drawer = ref(null);
 const connected = ref(socket.connected);
+const everConnected = ref(socket.connected);
 const serverStatus = ref({
   msg: "Connecting to Parrot server...",
   color: "blue",
@@ -145,11 +150,16 @@ const fetchOk = ref(false);
 const message = ref("");
 const messages = ref([]);
 const scroll = ref(null);
-const rules = [(v) => (v ?? "").length <= 225 || "Max 225 characters"];
+const rules = [
+  (v) => (v ?? "").length <= MAX_MESSAGE || `Max ${MAX_MESSAGE} characters`,
+];
 
 function sendMessage(e) {
   e?.preventDefault?.();
-  if (message.value) {
+  // while disconnected the field is disabled: a queued message would reach the
+  // server before this user re-enters the room and be dropped
+  if (!socket.connected) return;
+  if (message.value && message.value.length <= MAX_MESSAGE) {
     socket.emit("SEND_MESSAGE", {
       color: userColor,
       user,
@@ -159,13 +169,21 @@ function sendMessage(e) {
   message.value = "";
 }
 
+// Only the newest request may update the list: responses can arrive out of order.
+let usersRequest = 0;
 async function getUsersOnline() {
+  const id = ++usersRequest;
   try {
     const res = await fetch(`${serverUrl}/online`);
-    users.value = await res.json();
+    if (!res.ok) throw new Error(`GET /online ${res.status}`);
+    const list = await res.json();
+    if (id !== usersRequest) return;
+    users.value = list;
     fetchOk.value = true;
   } catch (err) {
+    if (id !== usersRequest) return;
     console.log(err);
+    fetchOk.value = false;
     usersStatus.value = {
       msg: "Error getting online users. Try again later",
       color: "red",
@@ -174,22 +192,37 @@ async function getUsersOnline() {
   }
 }
 
-const failTimer = setTimeout(() => {
-  if (!socket.connected) {
-    serverStatus.value = {
-      msg: "Parrot Server error. Try again later",
-      color: "red",
-      icon: "",
-    };
-  }
-}, 5000);
+// "Connecting…" turns into an error if no connection arrives in time; the
+// timer starts again on every drop.
+let failTimer;
+function waitForConnection() {
+  clearTimeout(failTimer);
+  serverStatus.value = {
+    msg: "Connecting to Parrot server...",
+    color: "blue",
+    icon: "loop",
+  };
+  failTimer = setTimeout(() => {
+    if (!socket.connected) {
+      serverStatus.value = {
+        msg: "Parrot Server error. Try again later",
+        color: "red",
+        icon: "",
+      };
+    }
+  }, CONNECT_TIMEOUT_MS);
+}
+waitForConnection();
 
 socket.on("connect", () => {
+  clearTimeout(failTimer);
   connected.value = true;
+  everConnected.value = true;
   socket.emit("CREATED", { nick: user, color: userColor });
 });
 socket.on("disconnect", () => {
   connected.value = false;
+  waitForConnection();
 });
 socket.on("CREATED", getUsersOnline);
 socket.on("USER_LEFT", getUsersOnline);
@@ -223,6 +256,13 @@ onBeforeUnmount(() => {
 }
 .alert {
   vertical-align: middle;
+}
+.status {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2000;
 }
 .logo {
   width: 100%;
