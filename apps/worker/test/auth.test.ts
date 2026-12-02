@@ -71,6 +71,59 @@ describe("verifyToken", () => {
       code: "auth_failed",
     });
   });
+  it("accepts a token expired within the 5 s clock tolerance", async () => {
+    const iat = now() - 60;
+    const t = await sign({}, { iat, exp: now() - 3 });
+    expect((await verifyToken(t, tenant)).ok).toBe(true);
+  });
+  it("rejects alg none", async () => {
+    const b64 = (o: unknown) =>
+      btoa(JSON.stringify(o))
+        .replace(/=+$/, "")
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_");
+    const iat = now();
+    const t = `${b64({ alg: "none", typ: "JWT" })}.${b64({ ...base(), iss: "scrawl", iat, exp: iat + 120 })}.`;
+    expect(await verifyToken(t, tenant)).toEqual({
+      ok: false,
+      code: "auth_failed",
+    });
+  });
+  it("rejects HS512 even with the right key", async () => {
+    const iat = now();
+    const t = await new SignJWT(base())
+      .setProtectedHeader({ alg: "HS512" })
+      .setIssuer("scrawl")
+      .setIssuedAt(iat)
+      .setExpirationTime(iat + 120)
+      .sign(tenant.secret);
+    expect(await verifyToken(t, tenant)).toEqual({
+      ok: false,
+      code: "auth_failed",
+    });
+  });
+  it("rejects a ttl of 301 s", async () => {
+    const iat = now();
+    const t = await sign({}, { iat, exp: iat + 301 });
+    expect(await verifyToken(t, tenant)).toEqual({
+      ok: false,
+      code: "auth_failed",
+    });
+  });
+  it("rejects a tampered payload", async () => {
+    const [h, p, sig] = (await sign({})).split(".");
+    const json = JSON.parse(
+      atob((p ?? "").replace(/-/g, "+").replace(/_/g, "/")),
+    );
+    const forged = btoa(JSON.stringify({ ...json, sub: "admin" }))
+      .replace(/=+$/, "")
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_");
+    expect(await verifyToken(`${h}.${forged}.${sig}`, tenant)).toEqual({
+      ok: false,
+      code: "auth_failed",
+    });
+  });
   it("rejects garbage", async () => {
     expect(await verifyToken("nope", tenant)).toEqual({
       ok: false,
@@ -117,6 +170,33 @@ describe("loadTenants", () => {
     const m = loadTenants(e);
     expect([...m.keys()]).toEqual(["scrawl"]);
     expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+  it.each([["null"], ["[]"], ['"scrawl"'], ["42"]])(
+    "returns an empty map and warns when TENANTS is %s",
+    (raw) => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const e = { TENANTS: raw, DEMO_SECRET: "demo" } as unknown as Env;
+      expect(loadTenants(e).size).toBe(0);
+      expect(warn).toHaveBeenCalled();
+      warn.mockRestore();
+    },
+  );
+  it("skips tenant ids outside [a-z0-9_] and warns", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const e = {
+      TENANTS: JSON.stringify({
+        scrawl: { origins: [] },
+        "Bad-Id": { origins: [] },
+        "a:b": { origins: [] },
+      }),
+      DEMO_SECRET: "demo",
+      TENANT_SECRET_SCRAWL: "s",
+      "TENANT_SECRET_BAD-ID": "s",
+      "TENANT_SECRET_A:B": "s",
+    } as unknown as Env;
+    expect([...loadTenants(e).keys()]).toEqual(["scrawl"]);
+    expect(warn).toHaveBeenCalledTimes(2);
     warn.mockRestore();
   });
   it("loads from the test bindings", () => {

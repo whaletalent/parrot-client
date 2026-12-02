@@ -8,16 +8,28 @@ export type Env = {
   [k: `TENANT_SECRET_${string}`]: string;
 };
 
+const TENANT_ID_RE = /^[a-z0-9_]+$/;
+
 export function loadTenants(env: Env): Map<string, Tenant> {
   const out = new Map<string, Tenant>();
-  let raw: Record<string, { origins?: unknown }>;
+  let raw: unknown;
   try {
     raw = JSON.parse(env.TENANTS);
   } catch {
     console.warn("TENANTS is not valid JSON");
     return out;
   }
-  for (const [id, cfg] of Object.entries(raw)) {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    console.warn("TENANTS must be a JSON object");
+    return out;
+  }
+  for (const [id, cfg] of Object.entries(
+    raw as Record<string, { origins?: unknown } | null>,
+  )) {
+    if (!TENANT_ID_RE.test(id)) {
+      console.warn(`tenant id "${id}" is not [a-z0-9_]+; skipping`);
+      continue;
+    }
     const secret =
       id === "playground"
         ? env.DEMO_SECRET

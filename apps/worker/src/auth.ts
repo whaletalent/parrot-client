@@ -14,6 +14,7 @@ export async function verifyToken(
     const { payload } = await jwtVerify(token, tenant.secret, {
       algorithms: ["HS256"],
       issuer: tenant.id,
+      clockTolerance: 5,
     });
     const claims = validateClaims(payload);
     return claims ? { ok: true, claims } : { ok: false, code: "auth_failed" };
