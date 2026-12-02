@@ -15,6 +15,8 @@ export type Strings = {
   rateLimited: string;
   tooLong: string;
   log: string;
+  presence: string;
+  unreadLabel: (n: number) => string;
 };
 
 export const STRINGS: Record<Lang, Strings> = {
@@ -31,6 +33,8 @@ export const STRINGS: Record<Lang, Strings> = {
     rateLimited: "You're sending too fast. Wait a moment.",
     tooLong: `Message too long (max ${LIMITS.messageMax} characters).`,
     log: "Chat messages",
+    presence: "People online",
+    unreadLabel: (n) => `${n} unread messages`,
   },
   "pt-BR": {
     placeholder: "Escreva uma mensagem…",
@@ -45,6 +49,8 @@ export const STRINGS: Record<Lang, Strings> = {
     rateLimited: "Você está enviando rápido demais. Aguarde um pouco.",
     tooLong: `Mensagem longa demais (máx. ${LIMITS.messageMax} caracteres).`,
     log: "Mensagens do chat",
+    presence: "Pessoas online",
+    unreadLabel: (n) => `${n} mensagens não lidas`,
   },
 };
 
