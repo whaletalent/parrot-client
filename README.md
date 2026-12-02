@@ -4,10 +4,10 @@ Pick a nickname and a colour, enter the room and chat in real time with everyone
 
 ## Stack
 
-| Part   | Tools                                                     |
-| ------ | --------------------------------------------------------- |
+| Part   | Tools                                                         |
+| ------ | ------------------------------------------------------------- |
 | Client | Vue 3, Vue Router, Vuetify, Socket.IO client, built with Vite |
-| Server | Node.js 24+, Express 5, Socket.IO 4                        |
+| Server | Node.js 24+, Express 5, Socket.IO 4                           |
 
 ## Run it
 

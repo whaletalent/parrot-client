@@ -83,11 +83,11 @@ and deploy; hosts get a contract, not internals.
 
 ## 4. Approaches considered
 
-| | Approach | Trade-offs |
-|---|---|---|
+|                | Approach                                                                                                             | Trade-offs                                                                                                                                                                                                                                                                                                      |
+| -------------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **A (chosen)** | **Cloudflare Worker + one Durable Object per room**; widget bundle served from Cloudflare (R2); site on GitHub Pages | Rooms are isolated by construction (`idFromName("<tenant>:<room>")`); hibernation means idle rooms cost nothing and wake in milliseconds (no cold start inside a Scrawl match); pinned versions stay immutable in R2. Costs: a Cloudflare account, Workers-specific code, local testing through `wrangler dev`. |
-| B | Node server (Socket.IO or `ws`) on Render, like Scrawl | Familiar stack. But the free tier sleeps: the first chat after ~15 idle minutes waits up to a minute, inside a live game. In-memory rooms. Immutable old bundle versions on Pages need builds accumulated on a branch. |
-| C | Both: Node locally + Worker in production with a shared protocol (the 2026-12-01 plan) | Two servers to keep identical. `wrangler dev` already runs the Worker locally, so the Node server adds nothing. |
+| B              | Node server (Socket.IO or `ws`) on Render, like Scrawl                                                               | Familiar stack. But the free tier sleeps: the first chat after ~15 idle minutes waits up to a minute, inside a live game. In-memory rooms. Immutable old bundle versions on Pages need builds accumulated on a branch.                                                                                          |
+| C              | Both: Node locally + Worker in production with a shared protocol (the 2026-12-01 plan)                               | Two servers to keep identical. `wrangler dev` already runs the Worker locally, so the Node server adds nothing.                                                                                                                                                                                                 |
 
 Also considered and dropped early: **Lit** instead of Vue (smaller bundle, ~6 KB vs ~35 KB gzip of Vue
 runtime, but "a Vue widget inside a React host" is the framework-independence story the project is
@@ -142,7 +142,7 @@ Scrawl identity into a Parrot token. No separate BFF service is built.
   `{"scrawl":{"origins":["https://whaletalent.github.io"]},"playground":{"origins":[…]}}`, and one
   secret per tenant (`TENANT_SECRET_SCRAWL`, …) set with `wrangler secret put`.
 - JWT: **HS256**, `iss` = tenant id, `exp` ≤ 5 minutes (hosts use ~2), claims:
-  `room` (string, ≤ 64 chars; must identify one room *instance*, see below), `sub` (stable user id within the tenant), `nick` (1–40), `color`
+  `room` (string, ≤ 64 chars; must identify one room _instance_, see below), `sub` (stable user id within the tenant), `nick` (1–40), `color`
   (CSS colour string, validated), optional `lang`.
 - **Room instances, not reusable codes**: hosts must put a value in `room` that is never reused for
   a different conversation. Scrawl's 5-character room codes can be reused after a room closes, so
@@ -174,15 +174,15 @@ Scrawl identity into a Parrot token. No separate BFF service is built.
 JSON text frames, `{ type, ...payload }`. Limits: message 1–500 characters (call: raised from 225),
 nick 1–40, room id ≤ 64, history 50 messages.
 
-| From | type | payload | Meaning |
-|---|---|---|---|
-| client | `auth` | `token` | first message on connect, and on refresh |
-| client | `message` | `text`, `clientId` | send a message (`clientId` lets the sender match its echo) |
-| client | `read` | `upTo` (message id) | marks messages read, drives the unread count across reconnects |
-| server | `welcome` | `you`, `users[]`, `history[]`, `unread` | after a valid `auth` |
-| server | `joined` / `left` | `user` / `userId` | presence changes |
-| server | `message` | `id`, `user`, `text`, `ts`, `clientId?` | a message for the room |
-| server | `error` | `code`, `message` | `auth_failed`, `token_expired`, `rate_limited`, `too_long`, … |
+| From   | type              | payload                                 | Meaning                                                        |
+| ------ | ----------------- | --------------------------------------- | -------------------------------------------------------------- |
+| client | `auth`            | `token`                                 | first message on connect, and on refresh                       |
+| client | `message`         | `text`, `clientId`                      | send a message (`clientId` lets the sender match its echo)     |
+| client | `read`            | `upTo` (message id)                     | marks messages read, drives the unread count across reconnects |
+| server | `welcome`         | `you`, `users[]`, `history[]`, `unread` | after a valid `auth`                                           |
+| server | `joined` / `left` | `user` / `userId`                       | presence changes                                               |
+| server | `message`         | `id`, `user`, `text`, `ts`, `clientId?` | a message for the room                                         |
+| server | `error`           | `code`, `message`                       | `auth_failed`, `token_expired`, `rate_limited`, `too_long`, …  |
 
 A user with two tabs is one presence entry (keyed by `sub`).
 Server-side rate limit: 5 messages per 5 s per `sub`, beyond that `rate_limited`.
@@ -222,11 +222,11 @@ starts the connection; elements without a token attach to it. One room per page.
 
 **Contract (v1)**
 
-| Element | Attributes | Notes |
-|---|---|---|
-| `parrot-chat` | `token`, `open` (boolean; the host sets it while the chat is visible to the user), `lang` (`en`, `pt-BR`; defaults to the host's `<html lang>`), `server` (optional override of the Worker URL) | Message list, composer, connection banner |
-| `parrot-unread-badge` | `max` (default 99) | Hidden when zero |
-| `parrot-presence` | `layout` (`list` / `avatars`) | Who is online |
+| Element               | Attributes                                                                                                                                                                                      | Notes                                     |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `parrot-chat`         | `token`, `open` (boolean; the host sets it while the chat is visible to the user), `lang` (`en`, `pt-BR`; defaults to the host's `<html lang>`), `server` (optional override of the Worker URL) | Message list, composer, connection banner |
+| `parrot-unread-badge` | `max` (default 99)                                                                                                                                                                              | Hidden when zero                          |
+| `parrot-presence`     | `layout` (`list` / `avatars`)                                                                                                                                                                   | Who is online                             |
 
 Reading: messages count as read only while `parrot-chat` has `open` **and**
 `document.visibilityState === "visible"`; then the runtime sends `read` with the newest id. Without
@@ -301,12 +301,15 @@ Site language: English (call; can become EN/PT like Scrawl).
 ## 7. Landing page copy (draft, English)
 
 **Hero**
+
 > # A chat room for your app, in one tag.
+>
 > Parrot is a realtime chat you drop into any page. It loads at runtime, lives in its own shadow
 > DOM, and wears your design, not ours.
 > [Try the playground] [Read the docs ↓]
 
 **How it works**
+
 > **1. Load it.** One script from our CDN. No install, no build step, any framework.
 > **2. Sign a token.** Your server says who the user is and which room they're in. Parrot trusts the
 > signature, never the browser.
@@ -314,31 +317,42 @@ Site language: English (call; can become EN/PT like Scrawl).
 > anywhere else; they share one connection.
 
 **Embed**
+
 ```html
 <script type="module" src="https://parrot.example/v1/parrot.js"></script>
 <parrot-chat token="eyJhbGciOi…"></parrot-chat>
 ```
+
 > That's the whole integration on the page. The rest happens on your server.
 
 **Sign the token on your server**
+
 ```js
-const token = await new SignJWT({ room: "match-42", nick: "Ana", color: "#e4572e" })
+const token = await new SignJWT({
+  room: "match-42",
+  nick: "Ana",
+  color: "#e4572e",
+})
   .setProtectedHeader({ alg: "HS256" })
   .setIssuer("your-tenant")
   .setSubject("user-123")
   .setExpirationTime("10m")
   .sign(secret);
 ```
+
 > Name, colour and room come only from this token. Tokens are short-lived; when one is about to
 > expire, Parrot fires `parrot:token-expiring` and you hand it a fresh one.
 
 **Playground**
+
 > ## Make it yours
+>
 > Every colour, radius, font and gap is a CSS custom property. Change one and the chat below
 > updates. Copy the CSS when it looks right.
 > [Presets: Neutral · Midnight · Paper · Scrawl] [Copy CSS]
 
 **Three ways to style it**
+
 > **Tokens** for the system: `--parrot-accent`, `--parrot-surface`, `--parrot-radius`,
 > `--parrot-font`…
 > **Parts** for any single piece: `parrot-chat::part(message) { … }`
@@ -347,24 +361,29 @@ const token = await new SignJWT({ room: "match-42", nick: "Ana", color: "#e4572e
 > mode.
 
 **Pieces, not a box**
+
 > `<parrot-chat>` · `<parrot-unread-badge>` · `<parrot-presence>`
 > Put the badge in your header and the chat in a side panel. Every piece on the page shares one
 > socket and one state.
 
 **Talk back**
+
 > Parrot reports to your page with DOM events: `parrot:message`, `parrot:unread`, `parrot:ready`,
 > `parrot:error`, `parrot:token-expiring`. Listen to them like any other event.
 
 **Ship without asking**
+
 > `/v1/parrot.js` gets every compatible update the moment we deploy it. Pin `/v1.4.2/parrot.js` if
 > you'd rather choose when. Breaking changes only ever arrive under `/v2/`.
 
 **Running in Scrawl**
+
 > Every Scrawl room has a Parrot chat, signed by Scrawl's game server and styled with Scrawl's
 > tokens. Same script as this page.
 > [Open Scrawl]
 
 **Footer**
+
 > Parrot · MIT · [GitHub] · Built with Vue, rendered as web components.
 
 The placeholder domain `parrot.example` is replaced by the real Worker URL.

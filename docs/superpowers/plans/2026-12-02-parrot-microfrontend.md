@@ -32,11 +32,11 @@
 
 ## Where BFF, microfrontend and web components live
 
-| Concept | What it means here | Tasks |
-|---|---|---|
-| **Web component** | Browser-native custom elements with shadow DOM: `<parrot-chat>`, `<parrot-unread-badge>`, `<parrot-presence>`. Isolation (styles both ways), attributes as input, `CustomEvent` (`bubbles`, `composed`) as output, CSS custom properties, `::part()` and `<slot>` as the styling surface. Built with Vue `defineCustomElement`, but the host only sees standard DOM. | 7, 8 |
-| **Microfrontend** | A slice of UI owned and deployed by another team, composed into the host **at runtime**. Here: loaded by URL (no npm, no host build), version channels `/v1/` vs `/v1.x.y/` (independent deploy), a frozen public contract with a snapshot test, several fragments sharing one runtime singleton, failure isolation (a Parrot outage never breaks the host), and its own backend (vertical slice). The site and Scrawl are two independent hosts consuming the same deployed bundle. | 6, 8, 9, 10, 11, 14 |
-| **BFF (backend for frontend)** | A backend shaped for one specific frontend, holding what the browser can't. Three places: (1) the **Worker** is the widget's own backend (protocol shaped for the widget, not a general API); (2) **`POST /demo/token`** is the static site's BFF, signing tokens the site cannot hold a secret for; (3) Scrawl's **`ws-server`** acts as Scrawl's BFF for the token exchange, turning a Scrawl identity into a Parrot token. No separate BFF service is built. | 3, 4, 5, 13 |
+| Concept                        | What it means here                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Tasks               |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
+| **Web component**              | Browser-native custom elements with shadow DOM: `<parrot-chat>`, `<parrot-unread-badge>`, `<parrot-presence>`. Isolation (styles both ways), attributes as input, `CustomEvent` (`bubbles`, `composed`) as output, CSS custom properties, `::part()` and `<slot>` as the styling surface. Built with Vue `defineCustomElement`, but the host only sees standard DOM.                                                                                                                 | 7, 8                |
+| **Microfrontend**              | A slice of UI owned and deployed by another team, composed into the host **at runtime**. Here: loaded by URL (no npm, no host build), version channels `/v1/` vs `/v1.x.y/` (independent deploy), a frozen public contract with a snapshot test, several fragments sharing one runtime singleton, failure isolation (a Parrot outage never breaks the host), and its own backend (vertical slice). The site and Scrawl are two independent hosts consuming the same deployed bundle. | 6, 8, 9, 10, 11, 14 |
+| **BFF (backend for frontend)** | A backend shaped for one specific frontend, holding what the browser can't. Three places: (1) the **Worker** is the widget's own backend (protocol shaped for the widget, not a general API); (2) **`POST /demo/token`** is the static site's BFF, signing tokens the site cannot hold a secret for; (3) Scrawl's **`ws-server`** acts as Scrawl's BFF for the token exchange, turning a Scrawl identity into a Parrot token. No separate BFF service is built.                      | 3, 4, 5, 13         |
 
 Each task below is tagged **[WC]**, **[MFE]** or **[BFF]** where it carries one of these roles.
 
@@ -92,10 +92,12 @@ Deleted: `server.js`, `src/`, `index.html` (root), `vite.config.js` (root), `pub
 ### Task 0: Repository reset and house standard
 
 **Files:**
+
 - Create: root `package.json`, `tsconfig.base.json`, `eslint.config.mjs`, `.prettierrc`, `.prettierignore`, `.editorconfig`, `.nvmrc`, `.github/dependabot.yml`, `.github/workflows/ci.yml`, `.github/workflows/pr-title.yml`, `CLAUDE.md`
 - Delete: the files listed above under "Deleted"
 
 **Interfaces:**
+
 - Produces: workspaces `@parrot/protocol`, `@parrot/worker`, `@parrot/elements`, `@parrot/site`; root scripts `lint`, `format`, `format:check`, `typecheck`, `test`, `build`, `test:e2e`.
 
 - [ ] **Step 1: Merge pending work.** Open PRs for `chore/update-stack` and `docs/microfrontend-design` against `master` and merge them (merge commit), so the reset starts from a clean base.
@@ -107,10 +109,12 @@ Deleted: `server.js`, `src/`, `index.html` (root), `vite.config.js` (root), `pub
 ### Task 1: Protocol package
 
 **Files:**
+
 - Create: `packages/protocol/src/{limits,messages,claims,index}.ts`
 - Test: `packages/protocol/test/{messages,claims}.test.ts`
 
 **Interfaces:**
+
 - Produces:
   - `LIMITS = { messageMax: 500, nickMax: 40, roomMax: 64, history: 50, authTimeoutMs: 5000, rateWindowMs: 5000, rateMax: 5, tokenMaxTtlS: 300, refreshLeadS: 60 } as const`
   - `CLOSE = { authFailed: 4001, tokenExpired: 4002, identityChanged: 4003, authTimeout: 4004, wrongRoom: 4005 } as const`
@@ -136,10 +140,12 @@ Deleted: `server.js`, `src/`, `index.html` (root), `vite.config.js` (root), `pub
 The Worker is the microfrontend's own backend; this task gives it the trust boundary.
 
 **Files:**
+
 - Create: `apps/worker/wrangler.toml`, `apps/worker/src/{index,tenants,auth}.ts`, `apps/worker/vitest.config.ts`
 - Test: `apps/worker/test/auth.test.ts`
 
 **Interfaces:**
+
 - Consumes: `validateClaims`, `LIMITS` from Task 1.
 - Produces:
   - `type Tenant = { id: string; origins: string[]; secret: Uint8Array }`
@@ -158,11 +164,13 @@ The Worker is the microfrontend's own backend; this task gives it the trust boun
 ### Task 3: RoomDO: auth handshake, presence and messages [BFF]
 
 **Files:**
+
 - Create: `apps/worker/src/room.ts`, `apps/worker/src/room-store.ts`
 - Modify: `apps/worker/src/index.ts` (route `GET /ws`)
 - Test: `apps/worker/test/room.test.ts`
 
 **Interfaces:**
+
 - Consumes: Tasks 1–2.
 - Produces:
   - WebSocket endpoint `GET /ws?tenant=<id>&room=<room>` (tenant and room are not secrets; they pick the Durable Object). The Worker checks `Upgrade: websocket`, that the tenant exists and `originAllowed(tenant, Origin)`; otherwise `403`. Then forwards to `env.ROOMS.get(env.ROOMS.idFromName(\`${tenant}:${room}\`))`.
@@ -183,10 +191,12 @@ The Worker is the microfrontend's own backend; this task gives it the trust boun
 ### Task 4: Token expiry, hibernation and room cleanup [BFF]
 
 **Files:**
+
 - Modify: `apps/worker/src/room.ts`, `apps/worker/src/room-store.ts`
 - Test: `apps/worker/test/room-lifecycle.test.ts`
 
 **Interfaces:**
+
 - Produces: a single DO alarm scheduled at `min(earliest pending-auth deadline, earliest authed exp, lastActivity + 24 h)`. On alarm: close authed sockets whose `exp` passed with `CLOSE.tokenExpired` (sending `error token_expired` first); close stale pending sockets; if no sockets and `lastActivity + 24 h` passed, `store.wipe()`.
 
 - [ ] **Step 1: Write failing tests**: `closes a socket at token exp without refresh`; `a refreshed token keeps the socket open past the first exp`; `presence survives hibernation` (use the pool's hibernation helpers or re-instantiate via `runInDurableObject` and read attachments); `wipes history 24 h after last activity`; `one presence entry per sub across sockets` still holds after a hibernation cycle.
@@ -198,11 +208,13 @@ The Worker is the microfrontend's own backend; this task gives it the trust boun
 `/demo/token` is the static site's BFF. The CDN route is what makes runtime loading and independent deploys possible.
 
 **Files:**
+
 - Create: `apps/worker/src/demo-token.ts`, `apps/worker/src/cdn.ts`
 - Modify: `apps/worker/src/index.ts`, `apps/worker/wrangler.toml` (rate-limit binding `DEMO_LIMIT`, e.g. 10 requests / 60 s per key)
 - Test: `apps/worker/test/{demo-token,cdn}.test.ts`
 
 **Interfaces:**
+
 - Produces:
   - `POST /demo/token` (CORS for `playground` origins only) → `200 { token: string, room: string }`. `room` = `playground-<n>` where `n` = a value from 1 to 3, chosen at random (small fixed set, so visitors meet each other). Nick = adjective + bird from a fixed list (`"Swift Parrot"`, …), colour from a fixed palette of 8 accessible hues, `sub` = random UUID, `exp` = 120 s. Rate-limited by `CF-Connecting-IP` → `429`.
   - `GET /v<channel>/<file>` where channel matches `^v\d+$` or `^v\d+\.\d+\.\d+$`: reads `CDN` object `<channel>/<file>`; `404` if missing; `Content-Type` by extension; `Access-Control-Allow-Origin: *`; `Cache-Control: public, max-age=31536000, immutable` for pinned, `public, max-age=300` for major channel; `ETag` passthrough.
@@ -217,10 +229,12 @@ The Worker is the microfrontend's own backend; this task gives it the trust boun
 One connection and one state for every Parrot fragment on the page. Framework-agnostic TypeScript plus Vue reactivity for state.
 
 **Files:**
+
 - Create: `packages/elements/src/runtime/{socket,state,runtime}.ts`
 - Test: `packages/elements/test/runtime.test.ts` (Vitest, `happy-dom`, a fake WebSocket server via `mock-socket` or a hand-written fake)
 
 **Interfaces:**
+
 - Consumes: `parseServer`, `decodeClaimsUnverified`, `LIMITS`, `CLOSE` from Task 1.
 - Produces:
   - `type Status = "idle" | "connecting" | "online" | "offline" | "unavailable" | "needs-token"`
@@ -241,13 +255,15 @@ One connection and one state for every Parrot fragment on the page. Framework-ag
 ### Task 7: `<parrot-chat>` web component [WC]
 
 **Files:**
+
 - Create: `packages/elements/src/elements/ParrotChat.ce.vue`, `packages/elements/src/{dom-events,i18n}.ts`, `packages/elements/src/theme.css`
 - Test: `packages/elements/test/parrot-chat.test.ts`
 
 **Interfaces:**
+
 - Consumes: `getRuntime()` (Task 6).
 - Produces:
-  - `emitParrot(host: HTMLElement, name: \`parrot:${string}\`, detail: unknown): void` → `host.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }))`. Do **not** use Vue `emit` (Vue CE events have array `detail` and do not cross the shadow boundary); get the host with Vue's `useHost()`.
+  - `emitParrot(host: HTMLElement, name: \`parrot:${string}\`, detail: unknown): void`→`host.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }))`. Do **not** use Vue `emit`(Vue CE events have array`detail`and do not cross the shadow boundary); get the host with Vue's`useHost()`.
   - Attributes/props: `token: string`, `open: boolean`, `lang: "en" | "pt-BR"` (resolved in this order: the attribute, the token's `lang` claim, `document.documentElement.lang` (starting with `pt` → `pt-BR`), then `en`), `server: string`.
   - Events forwarded from the runtime (each element forwards; only `parrot-chat` forwards `token-expiring`): `parrot:ready`, `parrot:message` (detail `ChatMessage`), `parrot:unread` (detail `number`), `parrot:presence` (detail `User[]`), `parrot:status` (detail `Status`), `parrot:error` (detail `{ code, message }`), `parrot:token-expiring` (detail `{ exp: number }`).
   - Parts: `header`, `messages`, `message`, `message-own` (both `message` and `message-own` on own messages: `part="message message-own"`), `author`, `text`, `time`, `composer`, `input`, `send-button`, `banner`, `empty`, `powered-by`. Slots: `header`, `empty`, `send-icon`.
@@ -262,10 +278,12 @@ One connection and one state for every Parrot fragment on the page. Framework-ag
 ### Task 8: Badge, presence, registration and the v1 contract [WC] [MFE]
 
 **Files:**
+
 - Create: `packages/elements/src/elements/{ParrotUnreadBadge,ParrotPresence}.ce.vue`, `packages/elements/src/{register,contract,parrot}.ts`, `packages/elements/vite.config.ts`
 - Test: `packages/elements/test/{fragments,register,contract}.test.ts`, `packages/elements/test/__snapshots__/contract.test.ts.snap`
 
 **Interfaces:**
+
 - Produces:
   - `<parrot-unread-badge max="99">`: shows `unread` (or `99+`), `hidden` when 0, part `badge`, `aria-label` "N unread messages" (i18n).
   - `<parrot-presence layout="list|avatars">`: users from state, part `presence-item`, the user's colour on a dot only.
@@ -283,10 +301,12 @@ One connection and one state for every Parrot fragment on the page. Framework-ag
 This is what makes the deploy independent: hosts reference a URL, not a package.
 
 **Files:**
+
 - Create: `.github/workflows/release-widget.yml`, `scripts/release-widget.mjs`
 - Test: `scripts/release-widget.test.mjs` (Node test runner, wrangler calls injected as a function)
 
 **Interfaces:**
+
 - Produces: `release(version: string, distDir: string, r2: { exists(key): Promise<boolean>; put(key, file, contentType): Promise<void> }): Promise<void>`: refuses unless `version` matches `^\d+\.\d+\.\d+$` and equals `packages/elements/package.json` version; if `v<version>/parrot.js` exists → throw "pinned versions are immutable"; uploads every file in `dist/` to `v<version>/`, then to `v<major>/`. The workflow runs on tags `v*.*.*`: `npm ci`, `npm test`, `npm run build -w @parrot/elements`, then the script with `wrangler r2 object put parrot-cdn/<key> --file … --content-type … --remote`.
 
 - [ ] **Step 1: Write failing tests**: `refuses to overwrite a pinned version`; `uploads pinned before channel`; `rejects a tag that differs from package.json`.
@@ -299,10 +319,12 @@ This is what makes the deploy independent: hosts reference a URL, not a package.
 The site is the first host. It loads the widget from the production channel URL, exactly like Scrawl will, and uses `/demo/token` as its BFF.
 
 **Files:**
+
 - Create: `apps/site/{index.html,vite.config.ts,src/main.ts,src/App.vue}`, `apps/site/src/sections/{Hero,HowItWorks,Embed,ServerToken,Playground,Styling,Fragments,Events,Versions,InScrawl,Footer}.vue`, `apps/site/src/playground/{tokens.ts,presets.ts,copy-css.ts}`, `.github/workflows/deploy-site.yml`
 - Test: `apps/site/test/playground.test.ts`
 
 **Interfaces:**
+
 - Consumes: `CONTRACT.tokens` (import from `@parrot/elements/contract` for the control list; not the bundle), `POST /demo/token`.
 - Produces:
   - `VITE_PARROT_URL` (build-time; dev default `http://localhost:8787`, which is `wrangler dev`); the page injects `<script type="module" src="${VITE_PARROT_URL}/v1/parrot.js">` at runtime (dev: the local elements build served by `vite` from `packages/elements/dist`).
@@ -321,10 +343,12 @@ The site is the first host. It loads the widget from the production channel URL,
 ### Task 11: End-to-end tests [MFE] [WC]
 
 **Files:**
+
 - Create: `playwright.config.ts`, `e2e/{chat,fragments,failure,isolation}.spec.ts`, `e2e/fixtures/hostile-host.html`, `e2e/fixtures/react-host/` (a minimal Vite + React page that embeds `<parrot-chat>`, proving framework independence)
 - Modify: `.github/workflows/ci.yml` (job `e2e`)
 
 **Interfaces:**
+
 - Consumes: everything above. `webServer`: `wrangler dev --env dev` on 8787 (with `DEMO_SECRET` from `.dev.vars`), the site preview on 4173, the React host on 4174.
 
 - [ ] **Step 1: Write the specs**: `two browsers chat in the playground`; `badge counts while the chat is closed and clears when opened` (toggle `open`); `presence shows both users and drops one on close`; `server down shows the banner and the host page stays usable` (stop routing `/ws`, host button still clickable, no uncaught page errors); `host css does not leak in` (`hostile-host.html` with `* { all: unset !important; font-size: 40px !important }` keeps the composer usable); `react host receives parrot:message events`.
@@ -334,6 +358,7 @@ The site is the first host. It loads the widget from the production channel URL,
 ### Task 12: README and docs
 
 **Files:**
+
 - Modify: `README.md`, `CLAUDE.md`
 
 - [ ] **Step 1: Write README** in the house format (badges CI/Deploy, live link `https://whaletalent.github.io/parrot/`, screenshot of the playground, stack and scripts tables) plus these sections: **Embed it** (the two-line snippet), **Contract v1** (tables of elements/attributes, events, tokens, parts, slots generated from `CONTRACT`), **Versions** (channels and immutability), **Architecture**: the three-row table "Web component / Microfrontend / BFF" from this plan, with a short diagram, **Security model** (HS256 per tenant, token in first message, origin check is defence in depth since `whaletalent.github.io` is shared, ~2 min tokens instead of revocation), **Local development** (`wrangler dev`, `.dev.vars`, site dev), **Deploy** (worker, release tag, site).
@@ -349,11 +374,13 @@ Starts after Task 9 released `v1.0.0` and Task 5 produced the Scrawl tenant secr
 ### Task 13: Sign Parrot tokens in `ws-server` [BFF]
 
 **Files:**
+
 - Create: `apps/ws-server/src/parrot.ts`
 - Modify: `apps/ws-server/src/types.ts` (`Room.instanceId: string`), `apps/ws-server/src/room-manager.ts:65-135` (`createRoom` sets `instanceId`), `apps/ws-server/src/handlers.ts:73-82` (`sendRoomState` adds `parrotToken`) and the message switch (new `case "parrot-token"`), `render.yaml` (env `PARROT_SECRET`, `sync: false`), `apps/web/src/types/game.ts` (`room-state` gains `parrotToken?: string`; new server message `parrot-token`)
 - Test: `apps/ws-server/test/parrot.test.ts`
 
 **Interfaces:**
+
 - Produces:
   - `Room.instanceId = \`${code}-${Date.now().toString(36)}\``
   - `colorFor(playerId: string): string` → one of 8 fixed hex colours chosen by a stable hash of the id
@@ -368,11 +395,13 @@ Starts after Task 9 released `v1.0.0` and Task 5 produced the Scrawl tenant secr
 ### Task 14: Embed Parrot in the Scrawl room [MFE host] [WC consumer]
 
 **Files:**
+
 - Create: `apps/web/src/lib/parrot.ts`, `apps/web/src/components/chat/room-chat.tsx`, `apps/web/src/types/parrot-elements.d.ts`
 - Modify: `apps/web/src/hooks/use-game-state.ts` (keep `parrotToken`; handle `parrot-token`), `apps/web/src/app/room/room-client.tsx:225` (render `<RoomChat>` beside `<GameController>`), `apps/web/src/app/globals.css` (Scrawl `--parrot-*` values), `.github/workflows/deploy.yml` (`NEXT_PUBLIC_PARROT_URL: ${{ vars.PARROT_URL }}`)
 - Test: `e2e/parrot.spec.ts` (Scrawl's Playwright suite)
 
 **Interfaces:**
+
 - Consumes: Task 13 messages; Parrot contract v1.
 - Produces:
   - `loadParrot(): Promise<boolean>`: once per page, injects `<script type="module" src="${NEXT_PUBLIC_PARROT_URL}/v1/parrot.js">`; resolves `false` on error or 8 s timeout; never throws. Absent env → `false`.
