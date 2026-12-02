@@ -44,7 +44,7 @@ document.addEventListener("parrot:unread", (e) => {
 
 Things worth knowing:
 
-- Every element forwards the runtime events (`parrot:ready`, `message`, `unread`, `presence`, `status`, `error`; `parrot:token-expiring` only comes from `<parrot-chat>`). The events bubble and are composed, so a page with several Parrot elements receives each event once per element at `document` level. Filter by `event.target`.
+- Every element forwards the runtime events (`parrot:ready`, `parrot:message`, `parrot:unread`, `parrot:presence`, `parrot:status`, `parrot:error`; `parrot:token-expiring` only comes from `<parrot-chat>`). The events bubble and are composed, so a page with several Parrot elements receives each event once per element at `document` level. Filter by `event.target`.
 - `open` controls read receipts. `""`, `"true"` and `"open"` mean open; `"false"` or no attribute means closed. Messages count as read only while the chat is open and the tab is visible.
 - Theme tokens are CSS custom properties, so you can set them on the element or on any ancestor.
 - One room per page: the first element that gets a `token` starts the connection and the others attach to it.
@@ -189,7 +189,7 @@ After changing `contract.ts`, refresh the tables above with `node scripts/contra
 
 One-time setup:
 
-1. Set the Worker secrets: `npx wrangler secret put DEMO_SECRET` and `npx wrangler secret put TENANT_SECRET_SCRAWL` (from `apps/worker`).
+1. Set the Worker secrets: `npx wrangler secret put DEMO_SECRET` and `npx wrangler secret put TENANT_SECRET_SCRAWL` (from `apps/worker`). `DEMO_SECRET` is the secret of the `playground` tenant, used by `/demo/token`.
 2. Add the GitHub repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 3. After the first Worker deploy, set the repository variable `PARROT_URL` to the Worker URL (`https://parrot.<your-subdomain>.workers.dev`). The site build fails without it.
 4. In the repository settings, set Pages source to GitHub Actions.
@@ -202,4 +202,4 @@ Then:
 
 ## License
 
-MIT
+[MIT](LICENSE)
