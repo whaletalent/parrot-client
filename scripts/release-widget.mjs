@@ -1,9 +1,13 @@
-import { cp, mkdir, readFile, rm, stat } from "node:fs/promises";
+import { cp, mkdir, readFile, rename, rm, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const SEMVER = /^\d+\.\d+\.\d+$/;
+const compare = (a, b) => {
+  const [x, y] = [a, b].map((v) => v.split(".").map(Number));
+  return x.reduce((d, n, i) => d || n - y[i], 0);
+};
 const exists = (p) =>
   stat(p).then(
     () => true,
@@ -36,11 +40,47 @@ export async function release(version, distDir, cdnDir, opts = {}) {
   if (await exists(pinned)) {
     throw new Error(`v${version} exists: pinned versions are immutable`);
   }
-  const channel = join(cdnDir, `v${version.split(".")[0]}`);
+  for (const f of ["parrot.js", "manifest.json"]) {
+    if (!(await exists(join(distDir, f)))) {
+      throw new Error(`${distDir} is missing ${f}; build the widget first`);
+    }
+  }
+  const major = version.split(".")[0];
+  const channel = join(cdnDir, `v${major}`);
+  const copy = opts.copy ?? ((from, to) => cp(from, to, { recursive: true }));
+
+  let updateChannel = true;
+  try {
+    const current = JSON.parse(
+      await readFile(join(channel, "manifest.json"), "utf8"),
+    ).version;
+    if (SEMVER.test(current) && compare(version, current) < 0) {
+      updateChannel = false;
+      console.log(
+        `v${major} channel already at ${current}; publishing only v${version}`,
+      );
+    }
+  } catch {
+    // no channel yet (or unreadable manifest): create/replace it
+  }
+
+  // Stage everything first so a failed copy leaves nothing half-published.
   await mkdir(cdnDir, { recursive: true });
-  await cp(distDir, pinned, { recursive: true });
-  await rm(channel, { recursive: true, force: true });
-  await cp(distDir, channel, { recursive: true });
+  const tag = `${process.pid}-${Date.now()}`;
+  const tmpPinned = join(cdnDir, `.tmp-v${version}-${tag}`);
+  const tmpChannel = join(cdnDir, `.tmp-v${major}-${tag}`);
+  try {
+    await copy(distDir, tmpPinned);
+    if (updateChannel) await copy(distDir, tmpChannel);
+    await rename(tmpPinned, pinned);
+    if (updateChannel) {
+      await rm(channel, { recursive: true, force: true });
+      await rename(tmpChannel, channel);
+    }
+  } finally {
+    await rm(tmpPinned, { recursive: true, force: true });
+    await rm(tmpChannel, { recursive: true, force: true });
+  }
 }
 
 if (
