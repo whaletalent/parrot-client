@@ -32,11 +32,11 @@
 
 ## Where BFF, microfrontend and web components live
 
-| Concept                        | What it means here                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Tasks               |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
-| **Web component**              | Browser-native custom elements with shadow DOM: `<parrot-chat>`, `<parrot-unread-badge>`, `<parrot-presence>`. Isolation (styles both ways), attributes as input, `CustomEvent` (`bubbles`, `composed`) as output, CSS custom properties, `::part()` and `<slot>` as the styling surface. Built with Vue `defineCustomElement`, but the host only sees standard DOM.                                                                                                                 | 7, 8                |
+| Concept                        | What it means here                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Tasks                   |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
+| **Web component**              | Browser-native custom elements with shadow DOM: `<parrot-chat>`, `<parrot-unread-badge>`, `<parrot-presence>`. Isolation (styles both ways), attributes as input, `CustomEvent` (`bubbles`, `composed`) as output, CSS custom properties, `::part()` and `<slot>` as the styling surface. Built with Vue `defineCustomElement`, but the host only sees standard DOM.                                                                                                                 | 7, 8                    |
 | **Microfrontend**              | A slice of UI owned and deployed by another team, composed into the host **at runtime**. Here: loaded by URL (no npm, no host build), version channels `/v1/` vs `/v1.x.y/` (independent deploy), a frozen public contract with a snapshot test, several fragments sharing one runtime singleton, failure isolation (a Parrot outage never breaks the host), and its own backend (vertical slice). The site and Scrawl are two independent hosts consuming the same deployed bundle. | 5b, 6, 8, 9, 10, 11, 14 |
-| **BFF (backend for frontend)** | A backend shaped for one specific frontend, holding what the browser can't. Three places: (1) the **Worker** is the widget's own backend (protocol shaped for the widget, not a general API); (2) **`POST /demo/token`** is the static site's BFF, signing tokens the site cannot hold a secret for; (3) Scrawl's **`ws-server`** acts as Scrawl's BFF for the token exchange, turning a Scrawl identity into a Parrot token. No separate BFF service is built.                      | 3, 4, 5, 13         |
+| **BFF (backend for frontend)** | A backend shaped for one specific frontend, holding what the browser can't. Three places: (1) the **Worker** is the widget's own backend (protocol shaped for the widget, not a general API); (2) **`POST /demo/token`** is the static site's BFF, signing tokens the site cannot hold a secret for; (3) Scrawl's **`ws-server`** acts as Scrawl's BFF for the token exchange, turning a Scrawl identity into a Parrot token. No separate BFF service is built.                      | 3, 4, 5, 13             |
 
 Each task below is tagged **[WC]**, **[MFE]** or **[BFF]** where it carries one of these roles.
 
@@ -229,11 +229,13 @@ The Worker is the microfrontend's own backend; this task gives it the trust boun
 Added 2026-12-02: R2 requires a payment method; the owner chose not to add one. Spec §5.6 (revised).
 
 **Files:**
+
 - Modify: `apps/worker/wrangler.toml` (remove the `CDN` R2 binding in both envs; add `[assets] directory = "./cdn"`, `binding = "ASSETS"`, `run_worker_first = true`), `apps/worker/src/cdn.ts`, `apps/worker/src/tenants.ts` (`Env.CDN` → `Env.ASSETS: Fetcher`), `apps/worker/vitest.config.ts`
 - Create: `apps/worker/cdn/.gitkeep`, a test fixture folder for assets
 - Test: `apps/worker/test/cdn.test.ts` (adapt)
 
 **Interfaces:**
+
 - Produces: `serveBundle(req, env)` reads `env.ASSETS.fetch(new Request(new URL("/<channel>/<file>", req.url)))`; same validation, content types, CORS and `Cache-Control` rules as Task 5 (static assets' own caching headers are overridden); `404` when the asset is missing; GET and HEAD.
 
 - [ ] **Step 1: Adapt the CDN tests** to the assets binding (fixture files under the test assets directory, e.g. `v1/parrot.js`, `v1.0.0/parrot.js`); keep every Task 5 CDN assertion. Run → FAIL.
@@ -317,11 +319,13 @@ One connection and one state for every Parrot fragment on the page. Framework-ag
 (Revised 2026-12-02 for static assets; spec §5.6.) This is what makes the deploy independent: hosts reference a URL, not a package.
 
 **Files:**
+
 - Create: `scripts/release-widget.mjs`, `scripts/check-pinned-cdn.mjs`, `.github/workflows/cdn-immutable.yml` (or a job in `ci.yml`)
 - Modify: root `package.json` (script `release:widget`)
 - Test: `scripts/release-widget.test.mjs`, `scripts/check-pinned-cdn.test.mjs` (Node test runner, filesystem in a temp dir)
 
 **Interfaces:**
+
 - Produces:
   - `release(version: string, distDir: string, cdnDir: string): Promise<void>`: refuses unless `version` matches `^\d+\.\d+\.\d+$` and equals `packages/elements/package.json` version; if `<cdnDir>/v<version>/` exists → throw "pinned versions are immutable"; copies every file in `distDir` to `v<version>/`, then replaces `v<major>/` with the same files. CLI: `npm run release:widget` builds `@parrot/elements` and calls `release(pkg.version, "packages/elements/dist", "apps/worker/cdn")`.
   - `findPinnedChanges(changedPaths: string[], pinnedOnBase: Set<string>): string[]`: returns changed/deleted paths under an existing `apps/worker/cdn/v<x.y.z>/` folder. CI runs it on PRs against `origin/main` (`git diff --name-status origin/main...HEAD`) and fails if non-empty.
