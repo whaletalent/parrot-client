@@ -348,7 +348,8 @@ const token = await new SignJWT({
   .setProtectedHeader({ alg: "HS256" })
   .setIssuer("your-tenant")
   .setSubject("user-123")
-  .setExpirationTime("10m")
+  .setIssuedAt()
+  .setExpirationTime("2m")
   .sign(secret);
 ```
 

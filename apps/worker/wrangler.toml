@@ -21,7 +21,8 @@ namespace_id = "1001"
 simple = { limit = 10, period = 60 }
 
 [vars]
-TENANTS = '{"scrawl":{"origins":["https://whaletalent.github.io"]},"playground":{"origins":["https://whaletalent.github.io"]}}'
+# Add "scrawl" (and its TENANT_SECRET_SCRAWL secret) when the Scrawl integration ships.
+TENANTS = '{"playground":{"origins":["https://whaletalent.github.io"]}}'
 
 [env.dev]
 name = "parrot-dev"

@@ -48,6 +48,14 @@ Things worth knowing:
 - `open` controls read receipts. `""`, `"true"` and `"open"` mean open; `"false"` or no attribute means closed. Messages count as read only while the chat is open and the tab is visible.
 - Theme tokens are CSS custom properties, so you can set them on the element or on any ancestor.
 - One room per page: the first element that gets a `token` starts the connection and the others attach to it.
+- Only `<parrot-chat>` fires `parrot:token-expiring`. On a page with only a badge or a presence list, listen for `parrot:status` with `detail === "needs-token"` and set a fresh `token`; the element reconnects with it:
+
+  ```js
+  document.addEventListener("parrot:status", async (e) => {
+    if (e.detail === "needs-token")
+      e.target.token = await fetchTokenFromYourServer();
+  });
+  ```
 
 ## Contract v1
 
@@ -142,7 +150,38 @@ Rooms are Durable Objects (WebSocket Hibernation API) keyed by `<tenant>:<room>`
 - **Short tokens instead of revocation.** Tokens live about 2 minutes; the widget fires `parrot:token-expiring` 60 s before `exp` so the host can re-sign. The server closes the socket when `exp` passes, so someone who left the host loses chat within minutes without a revocation channel.
 - **The origin check is defence in depth.** The Worker rejects upgrades from origins a tenant does not list, which keeps other websites out. It is not tenant separation: every `whaletalent.github.io` site shares one origin. The per-tenant secret is what separates tenants.
 - **Limits.** Frames are capped at 4096 bytes and each user may send 5 messages per 5 seconds.
-- **The playground is public and anonymous.** `POST /demo/token` is rate limited per IP.
+- **The playground is public and anonymous.** `POST /demo/token` is rate limited per IP. Every new visitor joins the room `playground-1`. To keep a visitor's identity across refreshes, the site posts its previous token as `{ "token": "…" }`; if the signature checks out and it expired no more than 15 minutes ago, the Worker re-signs the same `sub`, `nick`, `color` and `room` with a new `exp`. Anything else gets a new identity.
+
+### Token claims
+
+The server verifies the JWT with HS256 and the tenant's secret, then checks the claims (`packages/protocol/src/claims.ts`, `packages/protocol/src/limits.ts`). A token that breaks any rule is rejected with `auth_failed`, and the widget shows `needs-token`.
+
+| Claim   | Required | Rule                                                                                                                     |
+| ------- | -------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `iss`   | yes      | The tenant id (1–256 characters); must match the `tenant` the widget connects to.                                        |
+| `sub`   | yes      | Stable user id, 1–128 characters. Keep it on a refresh; a different `sub` is a new session.                              |
+| `room`  | yes      | 1–64 characters; must match the room the widget connects to.                                                             |
+| `nick`  | yes      | Display name, 1–40 characters.                                                                                           |
+| `color` | yes      | `#rgb`, `#rrggbb`, `rgb(r, g, b)` or `hsl(h, s%, l%)`, at most 64 characters. No named colours.                          |
+| `lang`  | no       | `en` or `pt-BR`.                                                                                                         |
+| `iat`   | yes      | Issued-at, in seconds (`jose`: `.setIssuedAt()`).                                                                        |
+| `exp`   | yes      | After `iat`, and `exp − iat ≤ 300` seconds. Use about 2 minutes (`.setExpirationTime("2m")`). 5 s clock skew is allowed. |
+
+```js
+import { SignJWT } from "jose";
+
+const token = await new SignJWT({
+  room: "match-42",
+  nick: "Ana",
+  color: "#e4572e",
+})
+  .setProtectedHeader({ alg: "HS256" })
+  .setIssuer("your-tenant")
+  .setSubject("user-123")
+  .setIssuedAt()
+  .setExpirationTime("2m")
+  .sign(new TextEncoder().encode(process.env.PARROT_SECRET));
+```
 
 ## Tech stack
 
@@ -189,14 +228,14 @@ After changing `contract.ts`, refresh the tables above with `node scripts/contra
 
 One-time setup:
 
-1. Set the Worker secrets: `npx wrangler secret put DEMO_SECRET` and `npx wrangler secret put TENANT_SECRET_SCRAWL` (from `apps/worker`). `DEMO_SECRET` is the secret of the `playground` tenant, used by `/demo/token`.
+1. Set the Worker secret: `npx wrangler secret put DEMO_SECRET` (from `apps/worker`). `DEMO_SECRET` is the secret of the `playground` tenant, used by `/demo/token`. Each other tenant listed in `TENANTS` (in `wrangler.toml`) needs `TENANT_SECRET_<ID>`; production lists only `playground` until the Scrawl integration ships, when `scrawl` and `TENANT_SECRET_SCRAWL` are added.
 2. Add the GitHub repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 3. After the first Worker deploy, set the repository variable `PARROT_URL` to the Worker URL (`https://parrot.<your-subdomain>.workers.dev`). The site build fails without it.
 4. In the repository settings, set Pages source to GitHub Actions.
 
 Then:
 
-- **Worker:** a push to `main` that touches `apps/worker/**` or `packages/protocol/**` runs `deploy-worker.yml`, which tests and runs `wrangler deploy`. That also publishes the bundles.
+- **Worker:** a push to `main` that touches `apps/worker/**` or `packages/protocol/**` runs `deploy-worker.yml`, which tests and runs `wrangler deploy`; run it by hand (Actions → Deploy worker → Run workflow) for the first deploy or after changing a secret. That also publishes the bundles.
 - **Site:** a push to `main` that touches `apps/site/**` runs `deploy-site.yml`.
 - **Release a widget version:** bump the version in `packages/elements/package.json`, run `npm run release:widget`, commit `apps/worker/cdn/v<x.y.z>` and `apps/worker/cdn/v<major>`, and merge. The Worker deploy publishes it.
 
