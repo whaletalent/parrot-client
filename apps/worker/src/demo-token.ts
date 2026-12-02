@@ -1,4 +1,5 @@
-import { SignJWT } from "jose";
+import { jwtVerify, SignJWT } from "jose";
+import { validateClaims } from "@parrot/protocol";
 import { loadTenants, originAllowed, type Env, type Tenant } from "./tenants";
 
 /** Anything with the Workers Rate Limiting binding's shape; lets tests inject a fake. */
@@ -45,8 +46,13 @@ const COLORS = [
   "#5b4bb7",
   "#a02b78",
 ];
-const ROOMS = 3;
+// Every new visitor lands in one shared room, so a second tab always meets the first.
+const ROOM = "playground-1";
 const TOKEN_TTL_S = 120;
+/** How long after `exp` a previous demo token can still be renewed. */
+const RENEW_GRACE_S = 15 * 60;
+
+type Identity = { sub: string; room: string; nick: string; color: string };
 
 const pick = <T>(xs: readonly T[]): T =>
   xs[crypto.getRandomValues(new Uint32Array(1))[0]! % xs.length]!;
@@ -56,6 +62,33 @@ function cors(tenant: Tenant, origin: string | null): Headers {
   if (originAllowed(tenant, origin))
     h.set("Access-Control-Allow-Origin", origin!);
   return h;
+}
+
+/**
+ * The identity of the previous demo token in the optional `{ token }` body, if
+ * it is ours and expired no more than RENEW_GRACE_S ago. Anything else (no
+ * body, bad JSON, a bad signature, a stale token) yields null: a new identity.
+ */
+async function previousIdentity(
+  req: Request,
+  tenant: Tenant,
+): Promise<Identity | null> {
+  try {
+    const body: unknown = await req.json();
+    const hint = (body as { token?: unknown } | null)?.token;
+    if (typeof hint !== "string" || hint.length > 4096) return null;
+    const { payload } = await jwtVerify(hint, tenant.secret, {
+      algorithms: ["HS256"],
+      issuer: tenant.id,
+      clockTolerance: RENEW_GRACE_S,
+    });
+    const c = validateClaims(payload);
+    return c
+      ? { sub: c.sub, room: c.room, nick: c.nick, color: c.color }
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 /** `POST /demo/token`: a short-lived playground token for the static landing site. */
@@ -86,14 +119,15 @@ export async function demoToken(
   if (!(await limiter.limit({ key })).success)
     return new Response("rate limited", { status: 429, headers });
 
-  const room = `playground-${1 + (crypto.getRandomValues(new Uint32Array(1))[0]! % ROOMS)}`;
-  const iat = Math.floor(Date.now() / 1000);
-  const token = await new SignJWT({
+  const id = (await previousIdentity(req, tenant)) ?? {
     sub: crypto.randomUUID(),
-    room,
+    room: ROOM,
     nick: `${pick(ADJECTIVES)} ${pick(BIRDS)}`,
     color: pick(COLORS),
-  })
+  };
+  const room = id.room;
+  const iat = Math.floor(Date.now() / 1000);
+  const token = await new SignJWT(id)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuer(tenant.id)
     .setIssuedAt(iat)
