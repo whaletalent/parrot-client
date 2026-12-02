@@ -152,11 +152,11 @@ Scrawl identity into a Parrot token. No separate BFF service is built.
   without a refresh (an alarm/timer per socket, kept in the attachment). Hosts only re-sign while the
   user is still in their room, so a player who left Scrawl loses chat and presence within ~2 min.
   This avoids a server-to-server revocation channel. (Call; a revoke endpoint is a non-goal.)
-- The Worker rejects the WebSocket upgrade if the `Origin` header is not in the tenant's origins.
-  Since the tenant is only known from the token, the flow is: upgrade is accepted only for origins
-  that appear in **any** tenant; the first message must be `auth` within 5 s; the Durable Object
-  verifies signature, `exp`, and that the origin belongs to **that** tenant; otherwise it closes
-  with a `4001` code.
+- The socket URL is `/ws?tenant=<id>&room=<room>` (neither is secret; they pick the Durable Object,
+  and the browser reads them from the token payload without verifying it). The Worker rejects the
+  upgrade (403) if the tenant is unknown or the `Origin` is not in that tenant's origins. The first
+  message must be `auth` within 5 s; the Durable Object verifies signature, `exp`, and that the
+  token's `iss` and `room` match the URL; otherwise it closes (4001 auth failed, 4005 wrong room).
 - **Origin checks are defence in depth, not tenant separation**: all `whaletalent.github.io` sites
   share one origin (Scrawl and the Parrot site included), so the origin check only keeps other
   websites out. The per-tenant HS256 secret is what separates tenants. Stated in the docs.
