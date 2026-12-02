@@ -50,6 +50,8 @@ export type SocketEvents = {
   drop(failures: number): void;
   /** Closed with an auth-related code; no retry until a new token arrives. */
   fatal(code: number): void;
+  /** The browser refuses this URL for good (e.g. ws: from an https page). */
+  unusable(err: unknown): void;
 };
 
 /** One reconnecting WebSocket. `stop()` detaches it for good. */
@@ -58,6 +60,8 @@ export class Socket {
   private retry: unknown = null;
   private failures = 0;
   private stopped = false;
+  /** The server sent `welcome` on the current WebSocket; only then may we send more than `auth`. */
+  private authed = false;
 
   constructor(
     private readonly url: string,
@@ -68,7 +72,15 @@ export class Socket {
 
   start(): void {
     if (this.stopped) return;
-    const ws = new this.Ws(this.url);
+    this.authed = false;
+    let ws: WsLike;
+    try {
+      ws = new this.Ws(this.url);
+    } catch (err) {
+      if (err instanceof Error && err.name === "SecurityError")
+        return this.events.unusable(err);
+      return this.dropped();
+    }
     this.ws = ws;
     ws.onopen = () => {
       if (this.ws === ws) this.events.open();
@@ -81,31 +93,39 @@ export class Socket {
     ws.onclose = (ev) => {
       if (this.ws !== ws) return;
       this.ws = null;
+      this.authed = false;
       if (FATAL.includes(ev.code)) return this.events.fatal(ev.code);
-      this.failures++;
-      this.events.drop(this.failures);
-      this.retry = this.timers.setTimeout(
-        () => {
-          this.retry = null;
-          this.start();
-        },
-        backoffDelay(this.failures - 1, this.timers.random),
-      );
+      this.dropped();
     };
     ws.onerror = () => {};
+  }
+
+  private dropped(): void {
+    this.failures++;
+    this.events.drop(this.failures);
+    this.retry = this.timers.setTimeout(
+      () => {
+        this.retry = null;
+        this.start();
+      },
+      backoffDelay(this.failures - 1, this.timers.random),
+    );
   }
 
   /** The handshake succeeded; the next drop starts the backoff afresh. */
   healthy(): void {
     this.failures = 0;
+    this.authed = true;
   }
 
   get isOpen(): boolean {
     return this.ws?.readyState === OPEN;
   }
 
+  /** `auth` goes out on any open socket; every other frame waits for `welcome`. */
   send(msg: ClientMsg): boolean {
     if (!this.ws || this.ws.readyState !== OPEN) return false;
+    if (msg.type !== "auth" && !this.authed) return false;
     this.ws.send(JSON.stringify(msg));
     return true;
   }

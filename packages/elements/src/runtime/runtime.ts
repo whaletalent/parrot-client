@@ -64,6 +64,25 @@ export function defaultServerUrl(moduleUrl: string): string {
   return `${scheme}//${url.host}/ws`;
 }
 
+/**
+ * A v4 UUID. `crypto.randomUUID` exists only in secure contexts, so plain-http
+ * hosts fall back to `getRandomValues`, then to `Math.random`.
+ */
+export function randomId(
+  c: Partial<Pick<Crypto, "randomUUID" | "getRandomValues">> | undefined,
+): string {
+  if (typeof c?.randomUUID === "function") return c.randomUUID();
+  const bytes = new Uint8Array(16);
+  if (typeof c?.getRandomValues === "function") c.getRandomValues(bytes);
+  else for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+  bytes[6] = (bytes[6]! & 0x0f) | 0x40;
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(
+    "",
+  );
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 type Session = {
   /** iss + room + sub + server: same key → re-auth, otherwise reconnect. */
   key: string;
@@ -106,7 +125,15 @@ export class Runtime {
       this.emit("error", { code: "auth_failed", message: "invalid token" });
       return;
     }
-    const base = defaultServerUrl(server ?? this.deps.moduleUrl);
+    let base: string;
+    try {
+      base = defaultServerUrl(server ?? this.deps.moduleUrl);
+    } catch (err) {
+      this.teardown();
+      resetState(this.state, "idle");
+      this.fail("invalid server URL", err);
+      return;
+    }
     const key = JSON.stringify([claims.iss, claims.room, claims.sub, base]);
     const s = this.session;
 
@@ -189,6 +216,13 @@ export class Runtime {
     }
   }
 
+  /** Unrecoverable without new input: warn, report and show `unavailable`. */
+  private fail(message: string, err: unknown): void {
+    console.warn(`[parrot] ${message}`, err);
+    this.setStatus("unavailable");
+    this.emit("error", { code: null, message });
+  }
+
   private setStatus(status: Status): void {
     if (this.state.status === status) return;
     this.state.status = status;
@@ -203,6 +237,11 @@ export class Runtime {
       message: (msg) => this.onServer(socket, msg),
       drop: (failures) =>
         this.setStatus(failures >= 3 ? "unavailable" : "offline"),
+      unusable: (err) => {
+        s.socket = null;
+        this.clearTimer("refresh");
+        this.fail("the browser refused the connection", err);
+      },
       fatal: () => {
         s.socket = null;
         this.clearTimer("refresh");
@@ -333,7 +372,7 @@ export function getRuntime(): Runtime {
       globalThis.clearTimeout(h as ReturnType<typeof setTimeout>),
     now: () => Date.now(),
     random: () => Math.random(),
-    uuid: () => crypto.randomUUID(),
+    uuid: () => randomId(globalThis.crypto),
     document: typeof document === "undefined" ? undefined : document,
     moduleUrl: import.meta.url,
   });

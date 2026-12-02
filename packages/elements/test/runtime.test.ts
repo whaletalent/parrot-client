@@ -5,6 +5,7 @@ import {
   createRuntime,
   defaultServerUrl,
   getRuntime,
+  randomId,
   type Runtime,
   type RuntimeDeps,
 } from "../src/runtime/runtime";
@@ -312,5 +313,86 @@ describe("runtime", () => {
     });
     expect(rt.state.messages[1]!.pending).toBeUndefined();
     expect(rt.state.error).toBe("rate_limited");
+  });
+});
+
+describe("runtime never throws into the host", () => {
+  it("reports unavailable for a bad server URL", () => {
+    const errors = vi.fn();
+    rt.on("error", errors);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(() => rt.setToken(token(), "ftp://x.example")).not.toThrow();
+    expect(rt.state.status).toBe("unavailable");
+    expect(() => rt.setToken(token(), "garbage")).not.toThrow();
+    expect(rt.state.status).toBe("unavailable");
+    expect(FakeWs.instances).toHaveLength(0);
+    expect(errors).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+    rt.setToken(token());
+    expect(rt.state.status).toBe("connecting");
+  });
+
+  it("retries when the WebSocket constructor throws", () => {
+    let calls = 0;
+    const Flaky = class extends FakeWs {
+      constructor(url: string) {
+        if (++calls === 1) throw new SyntaxError("bad url");
+        super(url);
+      }
+    };
+    rt = make({ WebSocket: Flaky });
+    expect(() => rt.setToken(token())).not.toThrow();
+    expect(rt.state.status).toBe("offline");
+    vi.advanceTimersByTime(500);
+    expect(FakeWs.instances).toHaveLength(1);
+    last().open();
+    last().receive(welcome());
+    expect(rt.state.status).toBe("online");
+  });
+
+  it("stops at unavailable on a SecurityError", () => {
+    const Blocked = class {
+      constructor() {
+        throw new DOMException("insecure", "SecurityError");
+      }
+    } as unknown as RuntimeDeps["WebSocket"];
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    rt = make({ WebSocket: Blocked });
+    expect(() => rt.setToken(token())).not.toThrow();
+    expect(rt.state.status).toBe("unavailable");
+    expect(() => vi.advanceTimersByTime(60_000)).not.toThrow();
+    warn.mockRestore();
+  });
+
+  it("sends no read before the new socket is authenticated", async () => {
+    await online();
+    last().receive({ type: "message", message: msg(bob, "1") });
+    last().fail();
+    vi.advanceTimersByTime(500);
+    last().open();
+    rt.setOpen(Symbol("chat"), true);
+    vi.advanceTimersByTime(300);
+    expect(
+      last()
+        .frames()
+        .map((f) => f.type),
+    ).toEqual(["auth"]);
+    last().receive(welcome([msg(bob, "1")]));
+    vi.advanceTimersByTime(300);
+    expect(
+      last()
+        .frames()
+        .map((f) => f.type),
+    ).toEqual(["auth", "read"]);
+  });
+
+  it("makes ids without crypto.randomUUID", () => {
+    const uuid =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+    expect(randomId({ randomUUID: () => "a-b-c-d-e" })).toBe("a-b-c-d-e");
+    const getRandomValues = <T extends ArrayBufferView | null>(a: T) => a;
+    expect(randomId({ getRandomValues })).toMatch(uuid);
+    expect(randomId(undefined)).toMatch(uuid);
   });
 });
