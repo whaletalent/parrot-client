@@ -13,6 +13,8 @@ export default tseslint.config(
       "**/coverage/",
       "**/.wrangler/",
       ".superpowers/",
+      "apps/worker/test/fixtures/",
+      "apps/worker/cdn/",
       "graphify-out/",
     ],
   },

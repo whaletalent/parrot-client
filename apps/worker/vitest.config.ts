@@ -8,7 +8,11 @@ export default defineConfig({
       miniflare: {
         compatibilityDate: "2026-12-02",
         durableObjects: { ROOMS: { className: "RoomDO", useSQLite: true } },
-        r2Buckets: ["CDN"],
+        assets: {
+          directory: "./test/fixtures/cdn",
+          binding: "ASSETS",
+          routerConfig: { invoke_user_worker_ahead_of_assets: true },
+        },
         ratelimits: {
           DEMO_LIMIT: {
             namespace_id: "1001",

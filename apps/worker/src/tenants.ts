@@ -2,7 +2,7 @@ export type Tenant = { id: string; origins: string[]; secret: Uint8Array };
 
 export type Env = {
   ROOMS: DurableObjectNamespace;
-  CDN: R2Bucket;
+  ASSETS: Fetcher;
   TENANTS: string;
   DEMO_SECRET: string;
   DEMO_LIMIT: { limit(o: { key: string }): Promise<{ success: boolean }> };

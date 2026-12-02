@@ -10,9 +10,10 @@ class_name = "RoomDO"
 tag = "v1"
 new_sqlite_classes = ["RoomDO"]
 
-[[r2_buckets]]
-binding = "CDN"
-bucket_name = "parrot-cdn"
+[assets]
+directory = "./cdn"
+binding = "ASSETS"
+run_worker_first = true
 
 [[ratelimits]]
 name = "DEMO_LIMIT"
@@ -33,9 +34,10 @@ class_name = "RoomDO"
 tag = "v1"
 new_sqlite_classes = ["RoomDO"]
 
-[[env.dev.r2_buckets]]
-binding = "CDN"
-bucket_name = "parrot-cdn"
+[env.dev.assets]
+directory = "./cdn"
+binding = "ASSETS"
+run_worker_first = true
 
 [[env.dev.ratelimits]]
 name = "DEMO_LIMIT"

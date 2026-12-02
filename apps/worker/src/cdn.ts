@@ -13,9 +13,13 @@ const TYPES: Record<string, string> = {
   svg: "image/svg+xml",
 };
 
-/** `GET|HEAD /v<channel>/<file>` straight from R2 key `<channel>/<file>`. */
+/** `GET|HEAD /v<channel>/<file>` from the Workers static asset `/<channel>/<file>`. */
 export async function cdn(req: Request, env: Env, url: URL): Promise<Response> {
-  const notFound = () => new Response("not found", { status: 404 });
+  const notFound = () =>
+    new Response("not found", {
+      status: 404,
+      headers: { "Cache-Control": "no-store" },
+    });
   if (req.method !== "GET" && req.method !== "HEAD") return notFound();
   const [, channel, file, ...rest] = url.pathname.split("/");
   if (
@@ -28,10 +32,15 @@ export async function cdn(req: Request, env: Env, url: URL): Promise<Response> {
   )
     return notFound();
 
-  const key = `${channel}/${file}`;
-  const obj =
-    req.method === "HEAD" ? await env.CDN.head(key) : await env.CDN.get(key);
-  if (!obj) return notFound();
+  const asset = await env.ASSETS.fetch(
+    new Request(new URL(`/${channel}/${file}`, req.url), {
+      method: req.method,
+    }),
+  );
+  if (asset.status !== 200) {
+    await asset.body?.cancel();
+    return notFound();
+  }
 
   const ext = file.includes(".") ? file.split(".").pop()!.toLowerCase() : "";
   const headers = new Headers({
@@ -40,8 +49,11 @@ export async function cdn(req: Request, env: Env, url: URL): Promise<Response> {
     "Cache-Control": PINNED_RE.test(channel)
       ? "public, max-age=31536000, immutable"
       : "public, max-age=300",
-    ETag: obj.httpEtag,
   });
-  const body = "body" in obj ? (obj as R2ObjectBody).body : null;
-  return new Response(body, { status: 200, headers });
+  const etag = asset.headers.get("ETag");
+  if (etag) headers.set("ETag", etag);
+  return new Response(req.method === "HEAD" ? null : asset.body, {
+    status: 200,
+    headers,
+  });
 }

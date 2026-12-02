@@ -1,22 +1,8 @@
-import { env, SELF } from "cloudflare:test";
-import { beforeAll, describe, expect, it } from "vitest";
-import type { Env } from "../src/tenants";
+import { SELF } from "cloudflare:test";
+import { describe, expect, it } from "vitest";
 
-const cdn = (env as unknown as Env).CDN;
 const get = (path: string, method = "GET") =>
   SELF.fetch(`https://parrot.test${path}`, { method });
-
-beforeAll(async () => {
-  await cdn.put("v1/parrot.js", "console.log(1)");
-  await cdn.put("v1.2.3/parrot.js", "console.log(2)");
-  await cdn.put("v1/parrot.mjs", "export {}");
-  await cdn.put("v1/parrot.css", "a{}");
-  await cdn.put("v1/parrot.json", "{}");
-  await cdn.put("v1/parrot.js.map", "{}");
-  await cdn.put("v1/logo.svg", "<svg/>");
-  await cdn.put("v1/blob.bin", "x");
-  await cdn.put("latest/parrot.js", "nope");
-});
 
 describe("GET /v<channel>/<file>", () => {
   it("serves a major channel with a short cache", async () => {
@@ -77,6 +63,15 @@ describe("GET /v<channel>/<file>", () => {
     ]) {
       const res = await get(p);
       expect(res.status, p).toBe(404);
+      await res.arrayBuffer();
+    }
+  });
+
+  it("marks 404s as uncacheable", async () => {
+    for (const p of ["/v1/missing.js", "/v9/parrot.js", "/v1/a/b.js"]) {
+      const res = await get(p);
+      expect(res.status, p).toBe(404);
+      expect(res.headers.get("Cache-Control"), p).toBe("no-store");
       await res.arrayBuffer();
     }
   });
