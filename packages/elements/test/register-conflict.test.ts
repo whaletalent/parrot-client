@@ -1,5 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { register } from "../src/register";
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("register", () => {
   it("does not throw when another script owns a name", () => {
