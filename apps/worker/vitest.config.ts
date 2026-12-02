@@ -9,6 +9,12 @@ export default defineConfig({
         compatibilityDate: "2026-12-02",
         durableObjects: { ROOMS: { className: "RoomDO", useSQLite: true } },
         r2Buckets: ["CDN"],
+        ratelimits: {
+          DEMO_LIMIT: {
+            namespace_id: "1001",
+            simple: { limit: 10, period: 60 },
+          },
+        },
         bindings: {
           TENANTS: JSON.stringify({
             scrawl: { origins: ["https://whaletalent.github.io"] },

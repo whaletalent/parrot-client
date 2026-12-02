@@ -1,4 +1,6 @@
 import { LIMITS } from "@parrot/protocol";
+import { cdn } from "./cdn";
+import { demoToken } from "./demo-token";
 import { loadTenants, originAllowed, type Env } from "./tenants";
 
 export { RoomDO } from "./room";
@@ -28,6 +30,8 @@ export default {
       return new Response("ok", { status: 200 });
     if (req.method === "GET" && url.pathname === "/ws")
       return connectRoom(req, env, url);
+    if (url.pathname === "/demo/token") return demoToken(req, env);
+    if (/^\/v\d/.test(url.pathname)) return cdn(req, env, url);
     return new Response("not found", { status: 404 });
   },
 };

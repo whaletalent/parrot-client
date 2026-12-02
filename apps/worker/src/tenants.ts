@@ -5,6 +5,7 @@ export type Env = {
   CDN: R2Bucket;
   TENANTS: string;
   DEMO_SECRET: string;
+  DEMO_LIMIT: { limit(o: { key: string }): Promise<{ success: boolean }> };
   [k: `TENANT_SECRET_${string}`]: string;
 };
 

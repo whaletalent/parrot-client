@@ -14,6 +14,11 @@ new_sqlite_classes = ["RoomDO"]
 binding = "CDN"
 bucket_name = "parrot-cdn"
 
+[[ratelimits]]
+name = "DEMO_LIMIT"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
+
 [vars]
 TENANTS = '{"scrawl":{"origins":["https://whaletalent.github.io"]},"playground":{"origins":["https://whaletalent.github.io"]}}'
 
@@ -31,6 +36,11 @@ new_sqlite_classes = ["RoomDO"]
 [[env.dev.r2_buckets]]
 binding = "CDN"
 bucket_name = "parrot-cdn"
+
+[[env.dev.ratelimits]]
+name = "DEMO_LIMIT"
+namespace_id = "1002"
+simple = { limit = 10, period = 60 }
 
 [env.dev.vars]
 TENANTS = '{"scrawl":{"origins":["https://whaletalent.github.io","http://localhost:5173","http://localhost:4173","http://localhost:3000"]},"playground":{"origins":["https://whaletalent.github.io","http://localhost:5173","http://localhost:4173","http://localhost:3000"]}}'
