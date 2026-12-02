@@ -13,6 +13,7 @@ import {
 } from "../playground/tokens";
 import { copyCss } from "../playground/copy-css";
 import { createTokenSource } from "../playground/token-source";
+import { createDemoTokenFetcher } from "../playground/demo-token";
 
 const wrapper = ref<HTMLElement | null>(null);
 const chat = ref<HTMLElement | null>(null);
@@ -53,11 +54,19 @@ watch(
   { deep: true, flush: "post" },
 );
 
-async function fetchToken(): Promise<string> {
-  const res = await fetch(`${PARROT_URL}/demo/token`, { method: "POST" });
-  if (!res.ok) throw new Error(`demo token ${res.status}`);
-  return ((await res.json()) as { token: string }).token;
+function sessionStore(): Storage | null {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
 }
+
+// Sends the previous token on each refresh so the visitor keeps one identity.
+const fetchToken = createDemoTokenFetcher({
+  url: PARROT_URL,
+  storage: sessionStore(),
+});
 
 const source = createTokenSource({
   fetchToken,
@@ -197,6 +206,10 @@ onBeforeUnmount(() => {
           ></parrot-chat>
         </div>
         <p class="hint">Open this page in another tab to chat with yourself.</p>
+        <p class="hint">
+          The playground room is public and anonymous: anyone on this page can
+          read what you send.
+        </p>
         <p v-if="version" class="hint">Live version: {{ version }}</p>
       </div>
     </div>

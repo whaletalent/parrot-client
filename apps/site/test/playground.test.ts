@@ -9,6 +9,10 @@ import {
 } from "../src/playground/tokens";
 import { createTokenSource } from "../src/playground/token-source";
 import { toCss } from "../src/playground/copy-css";
+import {
+  createDemoTokenFetcher,
+  DEMO_TOKEN_KEY,
+} from "../src/playground/demo-token";
 
 describe("playground", () => {
   it("toCss emits only changed tokens", () => {
@@ -123,5 +127,57 @@ describe("token reset and sanitising", () => {
     expect(toCss({ "--parrot-radius": sanitizeValue("4px;}") })).toBe(
       "parrot-chat, parrot-unread-badge, parrot-presence {\n  --parrot-radius: 4px;\n}",
     );
+  });
+});
+
+describe("demo token fetcher", () => {
+  const ok = (token: string) =>
+    new Response(JSON.stringify({ token, room: "playground-1" }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+
+  it("sends the previous token on refresh and remembers the new one", async () => {
+    sessionStorage.clear();
+    const calls: (string | null)[] = [];
+    const fetchImpl = vi.fn(async (_url: string, init?: RequestInit) => {
+      calls.push(typeof init?.body === "string" ? init.body : null);
+      return ok(`t${calls.length}`);
+    });
+    const fetchToken = createDemoTokenFetcher({
+      url: "https://parrot.test",
+      storage: sessionStorage,
+      fetchImpl,
+    });
+    expect(await fetchToken()).toBe("t1");
+    expect(await fetchToken()).toBe("t2");
+    expect(fetchImpl.mock.calls[0]![0]).toBe("https://parrot.test/demo/token");
+    expect(calls[0]).toBeNull();
+    expect(JSON.parse(calls[1]!)).toEqual({ token: "t1" });
+    expect(sessionStorage.getItem(DEMO_TOKEN_KEY)).toBe("t2");
+  });
+
+  it("starts from the token kept in sessionStorage, so a reload keeps the identity", async () => {
+    sessionStorage.setItem(DEMO_TOKEN_KEY, "kept");
+    const fetchImpl = vi.fn(async () => ok("fresh"));
+    const fetchToken = createDemoTokenFetcher({
+      url: "https://parrot.test",
+      storage: sessionStorage,
+      fetchImpl,
+    });
+    await fetchToken();
+    const init = (fetchImpl.mock.calls[0] as unknown[])[1] as RequestInit;
+    expect(JSON.parse(init.body as string)).toEqual({ token: "kept" });
+    expect(init.headers).toEqual({ "Content-Type": "application/json" });
+  });
+
+  it("works without storage and throws on a failed response", async () => {
+    const fetchImpl = vi.fn(async () => new Response("no", { status: 429 }));
+    const fetchToken = createDemoTokenFetcher({
+      url: "https://parrot.test",
+      storage: null,
+      fetchImpl,
+    });
+    await expect(fetchToken()).rejects.toThrow("demo token 429");
   });
 });
