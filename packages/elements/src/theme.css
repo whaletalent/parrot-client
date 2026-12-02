@@ -1,0 +1,31 @@
+/*
+ * Theme tokens. Hosts override them on the element (or any ancestor):
+ *   parrot-chat { --parrot-accent: rebeccapurple; }
+ * Defaults are neutral and follow the host's text colour and colour scheme.
+ */
+:host {
+  --parrot-font: inherit;
+  --parrot-font-size: inherit;
+  --parrot-text: currentColor;
+  --parrot-text-muted: color-mix(in srgb, currentColor 60%, transparent);
+  --parrot-surface: transparent;
+  --parrot-surface-raised: color-mix(in srgb, currentColor 6%, transparent);
+  --parrot-border: color-mix(in srgb, currentColor 15%, transparent);
+  /* The one non-inherited default: a deliberately generic blue. */
+  --parrot-accent: light-dark(#2563eb, #60a5fa);
+  --parrot-accent-text: light-dark(#ffffff, #0b1120);
+  --parrot-own-bubble: color-mix(
+    in srgb,
+    var(--parrot-accent) 14%,
+    transparent
+  );
+  --parrot-other-bubble: var(--parrot-surface-raised);
+  --parrot-radius: 0.5rem;
+  --parrot-gap: 0.5rem;
+  --parrot-shadow: none;
+  --parrot-focus-ring: 2px solid var(--parrot-accent);
+  --parrot-danger: light-dark(#dc2626, #f87171);
+
+  color-scheme: light dark;
+  display: block;
+}
