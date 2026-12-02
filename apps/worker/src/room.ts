@@ -272,6 +272,8 @@ export class RoomDO extends DurableObject<Env> {
   private markClosed(ws: WebSocket) {
     const att = attachmentOf(ws);
     ws.serializeAttachment({ ...att, state: "closed" } satisfies Attachment);
+    // The idle clock runs from departure, not from the last message.
+    if (!this.hasOpenSockets()) this.store.touch();
     if (
       att.state === "authed" &&
       att.user &&

@@ -266,3 +266,24 @@ describe("RoomDO rate-limit memory", () => {
     });
   });
 });
+
+describe("RoomDO idle clock", () => {
+  it("restarts the 24 h idle clock when the last socket closes", async () => {
+    const room = uniqueRoom();
+    const stub = stubFor("scrawl", room);
+    const a = await join(room, { sub: "a" });
+    await say(a, "hi");
+    // Pretend the last activity was long ago, while the user stays connected.
+    await runInDurableObject(stub, (i: RoomDO) =>
+      i.store.touch(Date.now() - DAY_MS + 1000),
+    );
+    const before = Date.now();
+    a.ws.close(1000, "bye");
+    await untilAllClosed(stub);
+    const last = await runInDurableObject(stub, (i: RoomDO) =>
+      i.store.lastActivity(),
+    );
+    expect(last).toBeGreaterThanOrEqual(before);
+    expect(await alarmAt(stub)).toBeGreaterThanOrEqual(before + DAY_MS);
+  });
+});
