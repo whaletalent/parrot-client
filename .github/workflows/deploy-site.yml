@@ -29,6 +29,14 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Require PARROT_URL
+        run: |
+          if [ -z "$PARROT_URL" ]; then
+            echo "::error::Repository variable PARROT_URL is not set; the site would point at localhost."
+            exit 1
+          fi
+        env:
+          PARROT_URL: ${{ vars.PARROT_URL }}
       - run: npm run build -w @parrot/site
         env:
           VITE_PARROT_URL: ${{ vars.PARROT_URL }}

@@ -1,8 +1,9 @@
-import type { TokenValues } from "./tokens";
+import { sanitizeValue, type TokenValues } from "./tokens";
 
 /** The CSS a host would paste: only tokens that have a value. */
 export function toCss(values: TokenValues): string {
   const lines = Object.entries(values)
+    .map(([k, v]) => [k, sanitizeValue(v ?? "").trim()] as const)
     .filter(([, v]) => v)
     .map(([k, v]) => `  ${k}: ${v};`);
   if (!lines.length) return "";

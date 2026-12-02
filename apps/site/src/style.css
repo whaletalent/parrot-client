@@ -161,7 +161,7 @@ button[aria-pressed="true"] {
 }
 .control {
   display: grid;
-  grid-template-columns: 1fr 8rem;
+  grid-template-columns: 1fr 8rem auto;
   align-items: center;
   gap: 8px;
   font-size: 0.85rem;

@@ -6,9 +6,13 @@ import {
   TOKEN_NAMES,
   applyValues,
   isColorToken,
+  resetToken,
+  sanitizeValue,
+  type TokenName,
   type TokenValues,
 } from "../playground/tokens";
 import { copyCss } from "../playground/copy-css";
+import { createTokenSource } from "../playground/token-source";
 
 const wrapper = ref<HTMLElement | null>(null);
 const chat = ref<HTMLElement | null>(null);
@@ -16,8 +20,9 @@ const values = reactive<TokenValues>({});
 const preset = ref<PresetName | "">("Neutral");
 const token = ref("");
 const version = ref("");
-const unreachable = ref(false);
-const copied = ref(false);
+const widgetFailed = ref(false);
+const tokenUnavailable = ref(false);
+const copyState = ref<"" | "copied" | "failed">("");
 
 function setValues(next: TokenValues) {
   for (const n of TOKEN_NAMES) delete values[n];
@@ -29,9 +34,15 @@ function pickPreset(name: PresetName) {
   setValues(presets[name]);
 }
 
-function onInput(name: (typeof TOKEN_NAMES)[number], e: Event) {
+function onInput(name: TokenName, e: Event) {
   preset.value = "";
-  values[name] = (e.target as HTMLInputElement).value;
+  const raw = (e.target as HTMLInputElement).value;
+  values[name] = isColorToken(name) ? raw : sanitizeValue(raw);
+}
+
+function onReset(name: TokenName) {
+  preset.value = "";
+  setValues(resetToken(values, name));
 }
 
 watch(
@@ -42,16 +53,26 @@ watch(
   { deep: true, flush: "post" },
 );
 
-async function fetchToken() {
+async function fetchToken(): Promise<string> {
   const res = await fetch(`${PARROT_URL}/demo/token`, { method: "POST" });
   if (!res.ok) throw new Error(`demo token ${res.status}`);
-  token.value = ((await res.json()) as { token: string }).token;
+  return ((await res.json()) as { token: string }).token;
 }
 
+const source = createTokenSource({
+  fetchToken,
+  onToken: (t) => (token.value = t),
+  onUnavailable: (u) => (tokenUnavailable.value = u),
+});
+
 async function onCopy() {
-  await copyCss(values);
-  copied.value = true;
-  setTimeout(() => (copied.value = false), 1500);
+  try {
+    await copyCss(values);
+    copyState.value = "copied";
+  } catch {
+    copyState.value = "failed";
+  }
+  setTimeout(() => (copyState.value = ""), 2000);
 }
 
 function loadWidget() {
@@ -60,7 +81,7 @@ function loadWidget() {
   const s = document.createElement("script");
   s.type = "module";
   s.src = src;
-  s.onerror = () => (unreachable.value = true);
+  s.onerror = () => (widgetFailed.value = true);
   document.head.append(s);
 }
 
@@ -69,11 +90,11 @@ async function loadVersion() {
     const res = await fetch(`${PARROT_URL}/v1/manifest.json`);
     version.value = ((await res.json()) as { version: string }).version;
   } catch {
-    unreachable.value = true;
+    /* the version line is optional */
   }
 }
 
-const refresh = () => void fetchToken().catch(() => (unreachable.value = true));
+const refresh = () => source.request();
 
 onMounted(() => {
   loadWidget();
@@ -81,9 +102,10 @@ onMounted(() => {
   refresh();
   chat.value?.addEventListener("parrot:token-expiring", refresh);
 });
-onBeforeUnmount(() =>
-  chat.value?.removeEventListener("parrot:token-expiring", refresh),
-);
+onBeforeUnmount(() => {
+  chat.value?.removeEventListener("parrot:token-expiring", refresh);
+  source.stop();
+});
 </script>
 
 <template>
@@ -107,26 +129,59 @@ onBeforeUnmount(() =>
         </button>
       </div>
       <button type="button" @click="onCopy">
-        {{ copied ? "Copied" : "Copy CSS" }}
+        {{
+          copyState === "copied"
+            ? "Copied"
+            : copyState === "failed"
+              ? "Copy failed"
+              : "Copy CSS"
+        }}
       </button>
     </div>
 
     <div class="playground">
       <div class="controls">
-        <label v-for="name in TOKEN_NAMES" :key="name" class="control">
-          <span>{{ name }}</span>
+        <div v-for="name in TOKEN_NAMES" :key="name" class="control">
+          <label :for="`tok-${name}`">{{ name }}</label>
+          <span
+            v-if="values[name] === undefined && isColorToken(name)"
+            class="default-state"
+          >
+            <button
+              type="button"
+              @click="
+                values[name] = '#808080';
+                preset = '';
+              "
+            >
+              default
+            </button>
+          </span>
           <input
+            v-else
+            :id="`tok-${name}`"
             :type="isColorToken(name) ? 'color' : 'text'"
             :value="values[name] ?? ''"
             :placeholder="isColorToken(name) ? undefined : 'default'"
             @input="onInput(name, $event)"
           />
-        </label>
+          <button
+            type="button"
+            :disabled="values[name] === undefined"
+            :aria-label="`Reset ${name}`"
+            @click="onReset(name)"
+          >
+            Reset
+          </button>
+        </div>
       </div>
 
       <div class="stage">
-        <p v-if="unreachable" class="note" role="status">
+        <p v-if="widgetFailed" class="note" role="status">
           Parrot is unreachable
+        </p>
+        <p v-else-if="tokenUnavailable" class="note" role="status">
+          Demo token unavailable, retrying…
         </p>
         <div ref="wrapper" class="widgets">
           <div class="widget-bar">

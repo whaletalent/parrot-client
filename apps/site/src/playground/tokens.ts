@@ -31,3 +31,13 @@ export function applyValues(el: HTMLElement, values: TokenValues): void {
     else el.style.removeProperty(name);
   }
 }
+
+/** Returns `values` without `name`, so Copy CSS omits it again. */
+export function resetToken(values: TokenValues, name: TokenName): TokenValues {
+  const { [name]: _removed, ...rest } = values;
+  void _removed;
+  return rest;
+}
+
+/** Free-text values must not be able to break out of the CSS rule. */
+export const sanitizeValue = (v: string): string => v.replace(/[;{}]/g, "");
