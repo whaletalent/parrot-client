@@ -83,6 +83,15 @@ export function randomId(
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
+/**
+ * A plain deep copy of JSON data. Event details must never be the reactive
+ * state itself: a listener could mutate it, and a Proxy cannot be cloned.
+ */
+export function snapshot<T>(value: T): T {
+  if (value === null || typeof value !== "object") return value;
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
 type Session = {
   /** iss + room + sub + server: same key → re-auth, otherwise reconnect. */
   key: string;
@@ -209,7 +218,8 @@ export class Runtime {
   private emit(event: RuntimeEvent, detail: unknown): void {
     for (const cb of [...(this.listeners.get(event) ?? [])]) {
       try {
-        cb(detail);
+        // One copy per listener, so no listener sees another's mutations.
+        cb(snapshot(detail));
       } catch (err) {
         console.error("[parrot] listener failed", err);
       }

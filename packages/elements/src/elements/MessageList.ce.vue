@@ -76,7 +76,7 @@ const time = (ts: number) =>
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--parrot-gap);
+  padding: var(--_gap);
 }
 @media (prefers-reduced-motion: no-preference) {
   .messages {
@@ -89,34 +89,34 @@ ol {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--parrot-gap);
+  gap: var(--_gap);
 }
 li {
   max-width: 85%;
   align-self: flex-start;
   display: flex;
   flex-direction: column;
-  gap: calc(var(--parrot-gap) / 2);
-  padding: calc(var(--parrot-gap) * 0.75) var(--parrot-gap);
-  border-radius: var(--parrot-radius);
-  background: var(--parrot-other-bubble);
+  gap: calc(var(--_gap) / 2);
+  padding: calc(var(--_gap) * 0.75) var(--_gap);
+  border-radius: var(--_radius);
+  background: var(--_other-bubble);
 }
 li.own {
   align-self: flex-end;
-  background: var(--parrot-own-bubble);
+  background: var(--_own-bubble);
 }
 li.pending {
   opacity: 0.6;
 }
 li.failed {
-  outline: 1px solid var(--parrot-danger);
+  outline: 1px solid var(--_danger);
 }
 .meta {
   display: flex;
   align-items: center;
-  gap: calc(var(--parrot-gap) / 2);
+  gap: calc(var(--_gap) / 2);
   font-size: 0.85em;
-  color: var(--parrot-text-muted);
+  color: var(--_text-muted);
 }
 .avatar {
   width: 0.5em;

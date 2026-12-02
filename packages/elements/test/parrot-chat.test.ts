@@ -7,7 +7,7 @@ import {
   it,
   vi,
 } from "vitest";
-import { nextTick } from "vue";
+import { isProxy, nextTick } from "vue";
 import { createRuntime, type Runtime } from "../src/runtime/runtime";
 import { ParrotChatElement } from "../src/elements/parrot-chat";
 import { ana, bob, FakeWs, msg, token, welcome } from "./fakes";
@@ -339,10 +339,99 @@ describe("<parrot-chat>", () => {
       const css = $$(el, "style")
         .map((s) => s.textContent)
         .join("\n");
-      expect(css).toMatch(/--parrot-radius:\s*0\.5rem/); // theme.css
-      expect(css).toMatch(/border-radius:\s*var\(--parrot-radius\)/);
+      expect(css).toMatch(/--_radius:\s*var\(--parrot-radius,\s*0\.5rem\)/); // theme.css
+      expect(css).toMatch(/border-radius:\s*var\(--_radius\)/);
     } finally {
       hostile.remove();
     }
+  });
+
+  it("forwards plain details that cannot corrupt the widget", async () => {
+    const presence: CustomEvent[] = [];
+    const onPresence = (e: Event) => presence.push(e as CustomEvent);
+    document.addEventListener("parrot:presence", onPresence);
+    try {
+      await online();
+      const detail = presence.at(-1)!.detail as unknown[];
+      expect(isProxy(detail)).toBe(false);
+      expect(() => structuredClone(detail)).not.toThrow();
+      detail.length = 0;
+      expect(h.rt!.state.users).toEqual([ana, bob]);
+    } finally {
+      document.removeEventListener("parrot:presence", onPresence);
+    }
+  });
+
+  it('treats open as present and not "false"', async () => {
+    const el = await online();
+    const isOpen = async (value: string | null) => {
+      if (value === null) el.removeAttribute("open");
+      else el.setAttribute("open", value);
+      await flush();
+      // Unread stays at zero only while some element has the chat open.
+      FakeWs.last().receive({ type: "message", message: msg(bob, "x") });
+      await flush();
+      return h.rt!.state.unread === 0;
+    };
+    expect(await isOpen("")).toBe(true);
+    expect(await isOpen("true")).toBe(true);
+    expect(await isOpen("open")).toBe(true);
+    expect(await isOpen("false")).toBe(false);
+    expect(await isOpen(null)).toBe(false);
+  });
+
+  it("dispatches ready to an element mounted after the chat is online", async () => {
+    await online();
+    const ready: CustomEvent[] = [];
+    const onReady = (e: Event) => ready.push(e as CustomEvent);
+    document.addEventListener("parrot:ready", onReady);
+    try {
+      const late = await mount();
+      expect(ready).toHaveLength(1);
+      expect(ready[0]!.target).toBe(late);
+      expect(ready[0]!.detail).toEqual({ you: ana, users: [ana, bob] });
+      expect(isProxy(ready[0]!.detail.users)).toBe(false);
+    } finally {
+      document.removeEventListener("parrot:ready", onReady);
+    }
+  });
+
+  it("reads every token from any ancestor, with a fallback", async () => {
+    const TOKENS = [
+      "font",
+      "font-size",
+      "text",
+      "text-muted",
+      "surface",
+      "surface-raised",
+      "border",
+      "accent",
+      "accent-text",
+      "own-bubble",
+      "other-bubble",
+      "radius",
+      "gap",
+      "shadow",
+      "focus-ring",
+      "danger",
+    ];
+    const el = await mount();
+    const css = $$(el, "style")
+      .map((s) => s.textContent)
+      .join("\n")
+      .replace(/\/\*[\s\S]*?\*\//g, "");
+    // Public tokens are only read, never declared, so ancestors can set them.
+    expect(css).not.toMatch(/(^|[;{\s])--parrot-[\w-]+\s*:/);
+    for (const name of TOKENS)
+      expect(css, name).toMatch(
+        new RegExp(`--_${name}:\\s*var\\(\\s*--parrot-${name}[\\s,)]`),
+      );
+    // All but font and font size carry a default; those two inherit.
+    for (const name of TOKENS.filter((n) => !n.startsWith("font")))
+      expect(css, name).toMatch(new RegExp(`var\\(\\s*--parrot-${name}\\s*,`));
+    // Component styles use only the internal variables.
+    const component = css.replace(/:host\s*{[^}]*}/, "");
+    expect(component).not.toContain("--parrot-");
+    expect(css).not.toContain("color-scheme");
   });
 });

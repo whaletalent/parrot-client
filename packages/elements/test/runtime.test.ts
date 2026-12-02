@@ -1,5 +1,6 @@
 import type { ChatMessage, ServerMsg, User } from "@parrot/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { isProxy } from "vue";
 import {
   backoffDelay,
   createRuntime,
@@ -394,5 +395,32 @@ describe("runtime never throws into the host", () => {
     const getRandomValues = <T extends ArrayBufferView | null>(a: T) => a;
     expect(randomId({ getRandomValues })).toMatch(uuid);
     expect(randomId(undefined)).toMatch(uuid);
+  });
+});
+
+describe("runtime event details", () => {
+  it("are plain snapshots, not the reactive state", async () => {
+    const presence: User[][] = [];
+    const ready: Array<{ you: User; users: User[] }> = [];
+    rt.on("presence", (d) => presence.push(d as User[]));
+    rt.on("ready", (d) => ready.push(d as { you: User; users: User[] }));
+    await online();
+    last().receive({ type: "joined", user: bob });
+    for (const d of [...presence, ready[0]!.users, ready[0]!.you])
+      expect(isProxy(d)).toBe(false);
+    expect(() => structuredClone(presence.at(-1))).not.toThrow();
+    presence.at(-1)!.length = 0;
+    ready[0]!.users.push(bob, bob);
+    expect(rt.state.users).toEqual([ana, bob]);
+  });
+
+  it("gives each listener its own copy", async () => {
+    const a: User[][] = [];
+    const b: User[][] = [];
+    rt.on("presence", (d) => a.push(d as User[]));
+    rt.on("presence", (d) => b.push(d as User[]));
+    await online();
+    a[0]!.pop();
+    expect(b[0]).toEqual([ana]);
   });
 });

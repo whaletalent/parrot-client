@@ -61,39 +61,39 @@ function onKeydown(e: KeyboardEvent) {
 .composer {
   display: flex;
   align-items: flex-end;
-  gap: var(--parrot-gap);
-  padding: var(--parrot-gap);
-  border-top: 1px solid var(--parrot-border);
+  gap: var(--_gap);
+  padding: var(--_gap);
+  border-top: 1px solid var(--_border);
 }
 textarea {
   flex: 1 1 auto;
   min-width: 0;
   resize: none;
   font: inherit;
-  color: var(--parrot-text);
-  background: var(--parrot-surface-raised);
-  border: 1px solid var(--parrot-border);
-  border-radius: var(--parrot-radius);
-  padding: calc(var(--parrot-gap) * 0.75) var(--parrot-gap);
+  color: var(--_text);
+  background: var(--_surface-raised);
+  border: 1px solid var(--_border);
+  border-radius: var(--_radius);
+  padding: calc(var(--_gap) * 0.75) var(--_gap);
   field-sizing: content;
   max-height: 8lh;
 }
 .counter {
   align-self: center;
   font-size: 0.8em;
-  color: var(--parrot-text-muted);
+  color: var(--_text-muted);
 }
 .counter.over {
-  color: var(--parrot-danger);
+  color: var(--_danger);
 }
 button {
   font: inherit;
   cursor: pointer;
-  color: var(--parrot-accent-text);
-  background: var(--parrot-accent);
+  color: var(--_accent-text);
+  background: var(--_accent);
   border: 0;
-  border-radius: var(--parrot-radius);
-  padding: calc(var(--parrot-gap) * 0.75) calc(var(--parrot-gap) * 1.5);
+  border-radius: var(--_radius);
+  padding: calc(var(--_gap) * 0.75) calc(var(--_gap) * 1.5);
 }
 button:disabled {
   cursor: not-allowed;
@@ -101,7 +101,7 @@ button:disabled {
 }
 textarea:focus-visible,
 button:focus-visible {
-  outline: var(--parrot-focus-ring);
+  outline: var(--_focus-ring);
   outline-offset: 2px;
 }
 .visually-hidden {

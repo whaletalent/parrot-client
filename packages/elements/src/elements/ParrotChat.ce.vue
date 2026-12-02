@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import type { ErrorCode } from "@parrot/protocol";
-import { computed, onUnmounted, ref, useHost, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref, useHost, watch } from "vue";
 import { emitParrot } from "../dom-events";
 import { resolveLang, STRINGS } from "../i18n";
-import { getRuntime, type RuntimeEvent } from "../runtime/runtime";
+import { getRuntime, snapshot, type RuntimeEvent } from "../runtime/runtime";
 import MessageComposer from "./MessageComposer.ce.vue";
 import MessageList from "./MessageList.ce.vue";
 
 const props = defineProps<{
   token?: string;
-  open?: boolean;
+  // Boolean first: "" and "open" cast to true; any other value stays a string.
+  open?: boolean | string;
   server?: string;
 }>();
 
@@ -54,11 +55,30 @@ watch(
 
 watch(
   () => props.open,
-  (open) => rt.setOpen(id, open === true),
+  // Present and not "false" means open: "", "true" and "open" all open it.
+  (open) =>
+    rt.setOpen(id, open !== undefined && open !== false && open !== "false"),
   { immediate: true },
 );
 
+// `ready` is per element: one mounted after the connection came online gets
+// its own, after a microtask so the host can attach listeners first.
+let mounted = false;
+onMounted(() => {
+  mounted = true;
+  if (state.status !== "online") return;
+  queueMicrotask(() => {
+    if (mounted && state.status === "online")
+      emitParrot(
+        host,
+        "parrot:ready",
+        snapshot({ you: state.you, users: state.users }),
+      );
+  });
+});
+
 onUnmounted(() => {
+  mounted = false;
   rt.setOpen(id, false);
   langObserver.disconnect();
   for (const off of offs) off();
@@ -136,32 +156,32 @@ function send(text: string): boolean {
   flex-direction: column;
   height: 100%;
   box-sizing: border-box;
-  font-family: var(--parrot-font);
-  font-size: var(--parrot-font-size);
-  color: var(--parrot-text);
-  background: var(--parrot-surface);
-  border: 1px solid var(--parrot-border);
-  border-radius: var(--parrot-radius);
-  box-shadow: var(--parrot-shadow);
+  font-family: var(--_font);
+  font-size: var(--_font-size);
+  color: var(--_text);
+  background: var(--_surface);
+  border: 1px solid var(--_border);
+  border-radius: var(--_radius);
+  box-shadow: var(--_shadow);
   overflow: hidden;
 }
 .banner {
   margin: 0;
-  padding: calc(var(--parrot-gap) / 2) var(--parrot-gap);
+  padding: calc(var(--_gap) / 2) var(--_gap);
   font-size: 0.85em;
-  color: var(--parrot-text-muted);
-  background: var(--parrot-surface-raised);
-  border-bottom: 1px solid var(--parrot-border);
+  color: var(--_text-muted);
+  background: var(--_surface-raised);
+  border-bottom: 1px solid var(--_border);
 }
 .empty {
-  padding: var(--parrot-gap);
+  padding: var(--_gap);
   text-align: center;
-  color: var(--parrot-text-muted);
+  color: var(--_text-muted);
 }
 .powered-by {
-  padding: 0 var(--parrot-gap) calc(var(--parrot-gap) / 2);
+  padding: 0 var(--_gap) calc(var(--_gap) / 2);
   font-size: 0.7em;
   text-align: end;
-  color: var(--parrot-text-muted);
+  color: var(--_text-muted);
 }
 </style>
