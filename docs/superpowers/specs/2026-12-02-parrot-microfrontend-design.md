@@ -74,7 +74,8 @@ and deploy; hosts get a contract, not internals.
   `chore` prefix), `ci.yml` (lint, format:check, typecheck, test, build), `deploy.yml`, Conventional
   Commits, branch + PR + merge commit, `main` default branch.
 - Commits authored as the repo's configured identity (the whaletalent noreply address).
-- Free tiers only: Cloudflare (Workers, Durable Objects, R2) and GitHub Pages.
+- Free tiers only: Cloudflare (Workers, Durable Objects, Workers static assets) and GitHub Pages. No
+  payment method on the Cloudflare account (R2 asks for one, so it is not used).
 - Scrawl's web app is a **static Next export on GitHub Pages** (no server routes). Its only backend
   is `apps/ws-server` on Render (Node, `ws`, `jose`, Supabase JWT verification). Players can be
   guests without accounts.
@@ -85,7 +86,7 @@ and deploy; hosts get a contract, not internals.
 
 |                | Approach                                                                                                             | Trade-offs                                                                                                                                                                                                                                                                                                      |
 | -------------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **A (chosen)** | **Cloudflare Worker + one Durable Object per room**; widget bundle served from Cloudflare (R2); site on GitHub Pages | Rooms are isolated by construction (`idFromName("<tenant>:<room>")`); hibernation means idle rooms cost nothing and wake in milliseconds (no cold start inside a Scrawl match); pinned versions stay immutable in R2. Costs: a Cloudflare account, Workers-specific code, local testing through `wrangler dev`. |
+| **A (chosen)** | **Cloudflare Worker + one Durable Object per room**; widget bundle served by the same Worker (static assets); site on GitHub Pages | Rooms are isolated by construction (`idFromName("<tenant>:<room>")`); hibernation means idle rooms cost nothing and wake in milliseconds (no cold start inside a Scrawl match); pinned versions stay immutable (versioned folders, guarded by CI). Costs: a Cloudflare account, Workers-specific code, local testing through `wrangler dev`. |
 | B              | Node server (Socket.IO or `ws`) on Render, like Scrawl                                                               | Familiar stack. But the free tier sleeps: the first chat after ~15 idle minutes waits up to a minute, inside a live game. In-memory rooms. Immutable old bundle versions on Pages need builds accumulated on a branch.                                                                                          |
 | C              | Both: Node locally + Worker in production with a shared protocol (the 2026-12-01 plan)                               | Two servers to keep identical. `wrangler dev` already runs the Worker locally, so the Node server adds nothing.                                                                                                                                                                                                 |
 
@@ -125,7 +126,7 @@ Host page (e.g. Scrawl, static on Pages)
                      one shared runtime (module singleton)
                                    | WebSocket (JSON)
 Cloudflare Worker  /ws  -> verify origin -> RoomDO("<tenant>:<room>")
-                   /v1/*, /v1.x.y/* -> R2 bucket (bundle files)
+                   /v1/*, /v1.x.y/* -> Worker static assets (bundle files)
                    /demo/token -> tokens for the site's playground tenant
 Host server (Scrawl ws-server) signs the JWT with the tenant secret
 ```
@@ -196,13 +197,24 @@ Validation functions are shared by the Worker and the elements and covered by un
 - SQLite-backed storage keeps the last 50 messages and each `sub`'s last read id. An alarm deletes
   the room's storage 24 h after the last activity. (Call: gives late joiners context in a Scrawl
   match without becoming a message archive.)
-- Free-tier limits of Durable Objects, SQLite storage and R2 must be checked at implementation time.
+- Free-tier limits of Durable Objects, SQLite storage and Workers static assets must be checked at implementation time.
 
 ### 5.6 CDN and versioning
 
-- Bundle files live in an R2 bucket and are served by the same Worker on `/v1/*` and `/v<x.y.z>/*`.
-- Release flow (CI on a version tag `v1.x.y`): build `packages/elements`, upload to `v1.x.y/` (fails
-  if it already exists: pinned versions are immutable), then copy to `v1/`.
+(Revised 2026-12-02: R2 replaced by Workers static assets, because R2 requires a payment method and the
+owner does not want one on the account.)
+
+- Every released bundle lives in the repo at `apps/worker/cdn/v<x.y.z>/` (pinned, never modified after
+  release) and `apps/worker/cdn/v<major>/` (a copy of the newest release in that major). The Worker
+  deploys this folder as static assets (`[assets] directory = "./cdn", binding = "ASSETS"`,
+  `run_worker_first = true`) and serves `/v1/*` and `/v<x.y.z>/*` through its own route, so it sets the
+  headers itself. Serving the bundle from the same origin as `/ws` matters: the widget derives its
+  server URL from `import.meta.url`.
+- Release flow: bump `packages/elements` version, run the release script, which builds and copies
+  `dist/` into `cdn/v<x.y.z>/` (fails if the folder exists) and then into `cdn/v<major>/`; commit; merge;
+  the Worker deploy publishes it.
+- Immutability is enforced by CI: a check fails any PR that modifies or deletes a file under an existing
+  `cdn/v<x.y.z>/` folder on `main`.
 - Cache headers: pinned paths `public, max-age=31536000, immutable`; channel paths
   `public, max-age=300`. CORS `*` for the bundle (it is public code).
 - A `/v1/manifest.json` with `{ version, builtAt }` so the site and hosts can show the live version.
@@ -409,7 +421,6 @@ The placeholder domain `parrot.example` is replaced by the real Worker URL.
 
 - Exact visual design of the widget's neutral default and of the site (owner will design the site
   later; the widget default must stay brand-free).
-- Bundle splitting, exact backoff numbers, R2 vs Workers static assets details if R2 proves awkward
-  (immutability of pinned versions must hold either way).
+- Bundle splitting, exact backoff numbers.
 - Internal file structure of each package.
 - How the Worker rate-limits `/demo/token` (binding or DO counter).

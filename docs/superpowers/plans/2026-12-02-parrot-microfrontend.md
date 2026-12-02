@@ -4,9 +4,9 @@
 
 **Goal:** Turn Parrot into a chat that any page loads at runtime as web components (`<parrot-chat>`, `<parrot-unread-badge>`, `<parrot-presence>`), served with its own backend on Cloudflare, documented by a landing page with a live token playground, and running inside every Scrawl room.
 
-**Architecture:** npm-workspaces monorepo. A Cloudflare Worker is Parrot's own backend (one Durable Object per room, JWT auth, demo-token endpoint) and also serves the versioned widget bundle from R2. The widget is Vue 3 custom elements in shadow DOM sharing one runtime singleton. The static site (GitHub Pages) consumes the widget exactly like a host does. Scrawl's `ws-server` signs Parrot tokens; its web app embeds the elements.
+**Architecture:** npm-workspaces monorepo. A Cloudflare Worker is Parrot's own backend (one Durable Object per room, JWT auth, demo-token endpoint) and also serves the versioned widget bundle as static assets. The widget is Vue 3 custom elements in shadow DOM sharing one runtime singleton. The static site (GitHub Pages) consumes the widget exactly like a host does. Scrawl's `ws-server` signs Parrot tokens; its web app embeds the elements.
 
-**Tech Stack:** TypeScript, Vue 3 (`defineCustomElement`), Vite (library mode), Cloudflare Workers + Durable Objects (SQLite storage, WebSocket Hibernation) + R2, `jose`, Vitest, `@cloudflare/vitest-pool-workers`, Playwright, GitHub Actions.
+**Tech Stack:** TypeScript, Vue 3 (`defineCustomElement`), Vite (library mode), Cloudflare Workers + Durable Objects (SQLite storage, WebSocket Hibernation) + static assets, `jose`, Vitest, `@cloudflare/vitest-pool-workers`, Playwright, GitHub Actions.
 
 **Spec:** `docs/superpowers/specs/2026-12-02-parrot-microfrontend-design.md` (read it first; section numbers below refer to it).
 
@@ -15,7 +15,7 @@
 - Node 24 (`.nvmrc`), npm workspaces, TypeScript everywhere. Locally prefix commands with `PATH=$HOME/.nvm/versions/node/v24*/bin:$PATH` if `node -v` is not 24.
 - House repo standard: copy base files from `~/Work/Pessoal/.github/templates` (dotfiles, `eslint.config.mjs`, `tsconfig.base.json`, dependabot, `ci.yml`, `pr-title` workflow, README/CLAUDE.md skeletons). Conventional Commits. Branch + PR + merge commit; never push to `main`.
 - Commits authored as `40327368+whaletalent@users.noreply.github.com`; `gh` calls for this repo use `GH_TOKEN=$(gh auth token --user whaletalent)`.
-- Free tiers only (Cloudflare Workers/DO/R2, GitHub Pages). Worker on its `*.workers.dev` URL.
+- Free tiers only (Cloudflare Workers/DO/static assets, GitHub Pages); no R2 (it needs a payment method). Worker on its `*.workers.dev` URL.
 - Vuetify, Socket.IO, Express, `server.js` and the old `src/` app are removed.
 - No Parrot brand colours, logos or fonts inside the widget. Only the optional `powered-by` part says "Parrot".
 - Limits (spec §5.4): message 1–500 chars (UTF-16 length, trimmed non-empty), nick 1–40, room ≤ 64, history 50, rate 5 messages / 5 s per `sub`, auth within 5 s, token `exp` ≤ 300 s from `iat`.
@@ -35,7 +35,7 @@
 | Concept                        | What it means here                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Tasks               |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
 | **Web component**              | Browser-native custom elements with shadow DOM: `<parrot-chat>`, `<parrot-unread-badge>`, `<parrot-presence>`. Isolation (styles both ways), attributes as input, `CustomEvent` (`bubbles`, `composed`) as output, CSS custom properties, `::part()` and `<slot>` as the styling surface. Built with Vue `defineCustomElement`, but the host only sees standard DOM.                                                                                                                 | 7, 8                |
-| **Microfrontend**              | A slice of UI owned and deployed by another team, composed into the host **at runtime**. Here: loaded by URL (no npm, no host build), version channels `/v1/` vs `/v1.x.y/` (independent deploy), a frozen public contract with a snapshot test, several fragments sharing one runtime singleton, failure isolation (a Parrot outage never breaks the host), and its own backend (vertical slice). The site and Scrawl are two independent hosts consuming the same deployed bundle. | 6, 8, 9, 10, 11, 14 |
+| **Microfrontend**              | A slice of UI owned and deployed by another team, composed into the host **at runtime**. Here: loaded by URL (no npm, no host build), version channels `/v1/` vs `/v1.x.y/` (independent deploy), a frozen public contract with a snapshot test, several fragments sharing one runtime singleton, failure isolation (a Parrot outage never breaks the host), and its own backend (vertical slice). The site and Scrawl are two independent hosts consuming the same deployed bundle. | 5b, 6, 8, 9, 10, 11, 14 |
 | **BFF (backend for frontend)** | A backend shaped for one specific frontend, holding what the browser can't. Three places: (1) the **Worker** is the widget's own backend (protocol shaped for the widget, not a general API); (2) **`POST /demo/token`** is the static site's BFF, signing tokens the site cannot hold a secret for; (3) Scrawl's **`ws-server`** acts as Scrawl's BFF for the token exchange, turning a Scrawl identity into a Parrot token. No separate BFF service is built.                      | 3, 4, 5, 13         |
 
 Each task below is tagged **[WC]**, **[MFE]** or **[BFF]** where it carries one of these roles.
@@ -48,7 +48,7 @@ tsconfig.base.json, eslint.config.mjs, .prettierrc, .prettierignore, .editorconf
 .github/workflows/ci.yml         lint, format:check, typecheck, test, build, e2e
 .github/workflows/deploy-site.yml        site → GitHub Pages (push to main)
 .github/workflows/deploy-worker.yml      wrangler deploy (push to main, apps/worker/** changed)
-.github/workflows/release-widget.yml     on tag v*: build elements, upload to R2 (immutable + channel)
+.github/workflows/release-widget.yml     (replaced) see Task 9: release = commit versioned folder under apps/worker/cdn
 .github/dependabot.yml, .github/workflows/pr-title.yml
 packages/protocol/src/limits.ts          LIMITS, CLOSE codes
 packages/protocol/src/messages.ts        message types, parseClient, parseServer
@@ -221,8 +221,24 @@ The Worker is the microfrontend's own backend; this task gives it the trust boun
 
 - [ ] **Step 1: Write failing tests**: demo token verifies against `playground` tenant and has `exp - iat = 120`; 11th call in a minute → 429; disallowed origin gets no CORS header; CDN pinned vs channel `Cache-Control`; unknown channel pattern (`/vlatest/parrot.js`) → 404; `.js` served as `text/javascript`.
 - [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
-- [ ] **Step 5: Deploy once by hand to obtain the URL**: create bucket `wrangler r2 bucket create parrot-cdn`; `wrangler secret put DEMO_SECRET` and `TENANT_SECRET_SCRAWL` (random 32-byte base64url values; store the Scrawl one for Task 13); `wrangler deploy`. Record the `https://parrot.<account>.workers.dev` URL in README and as repository variable `PARROT_URL`.
+- [ ] **Step 5: Deploy once by hand to obtain the URL** (no R2 bucket; see Task 5b): `wrangler secret put DEMO_SECRET` and `TENANT_SECRET_SCRAWL` (random 32-byte base64url values; store the Scrawl one for Task 13); `wrangler deploy`. Record the `https://parrot.<account>.workers.dev` URL in README and as repository variable `PARROT_URL`.
 - [ ] **Step 6: Commit** `feat(worker): add the demo token endpoint and the versioned CDN route`; add `.github/workflows/deploy-worker.yml` (on push to `main` with `apps/worker/**` or `packages/protocol/**` changed; secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`) in the same commit.
+
+### Task 5b: Serve the bundle from Workers static assets instead of R2 [MFE]
+
+Added 2026-12-02: R2 requires a payment method; the owner chose not to add one. Spec §5.6 (revised).
+
+**Files:**
+- Modify: `apps/worker/wrangler.toml` (remove the `CDN` R2 binding in both envs; add `[assets] directory = "./cdn"`, `binding = "ASSETS"`, `run_worker_first = true`), `apps/worker/src/cdn.ts`, `apps/worker/src/tenants.ts` (`Env.CDN` → `Env.ASSETS: Fetcher`), `apps/worker/vitest.config.ts`
+- Create: `apps/worker/cdn/.gitkeep`, a test fixture folder for assets
+- Test: `apps/worker/test/cdn.test.ts` (adapt)
+
+**Interfaces:**
+- Produces: `serveBundle(req, env)` reads `env.ASSETS.fetch(new Request(new URL("/<channel>/<file>", req.url)))`; same validation, content types, CORS and `Cache-Control` rules as Task 5 (static assets' own caching headers are overridden); `404` when the asset is missing; GET and HEAD.
+
+- [ ] **Step 1: Adapt the CDN tests** to the assets binding (fixture files under the test assets directory, e.g. `v1/parrot.js`, `v1.0.0/parrot.js`); keep every Task 5 CDN assertion. Run → FAIL.
+- [ ] **Step 2: Implement**; remove R2 from config and types. Run worker tests → PASS; `wrangler deploy --dry-run` accepts the config.
+- [ ] **Step 3: Commit** `refactor(worker): serve the bundle from static assets instead of R2`.
 
 ### Task 6: Shared runtime [MFE]
 
@@ -298,20 +314,21 @@ One connection and one state for every Parrot fragment on the page. Framework-ag
 
 ### Task 9: Release pipeline with version channels [MFE]
 
-This is what makes the deploy independent: hosts reference a URL, not a package.
+(Revised 2026-12-02 for static assets; spec §5.6.) This is what makes the deploy independent: hosts reference a URL, not a package.
 
 **Files:**
-
-- Create: `.github/workflows/release-widget.yml`, `scripts/release-widget.mjs`
-- Test: `scripts/release-widget.test.mjs` (Node test runner, wrangler calls injected as a function)
+- Create: `scripts/release-widget.mjs`, `scripts/check-pinned-cdn.mjs`, `.github/workflows/cdn-immutable.yml` (or a job in `ci.yml`)
+- Modify: root `package.json` (script `release:widget`)
+- Test: `scripts/release-widget.test.mjs`, `scripts/check-pinned-cdn.test.mjs` (Node test runner, filesystem in a temp dir)
 
 **Interfaces:**
+- Produces:
+  - `release(version: string, distDir: string, cdnDir: string): Promise<void>`: refuses unless `version` matches `^\d+\.\d+\.\d+$` and equals `packages/elements/package.json` version; if `<cdnDir>/v<version>/` exists → throw "pinned versions are immutable"; copies every file in `distDir` to `v<version>/`, then replaces `v<major>/` with the same files. CLI: `npm run release:widget` builds `@parrot/elements` and calls `release(pkg.version, "packages/elements/dist", "apps/worker/cdn")`.
+  - `findPinnedChanges(changedPaths: string[], pinnedOnBase: Set<string>): string[]`: returns changed/deleted paths under an existing `apps/worker/cdn/v<x.y.z>/` folder. CI runs it on PRs against `origin/main` (`git diff --name-status origin/main...HEAD`) and fails if non-empty.
 
-- Produces: `release(version: string, distDir: string, r2: { exists(key): Promise<boolean>; put(key, file, contentType): Promise<void> }): Promise<void>`: refuses unless `version` matches `^\d+\.\d+\.\d+$` and equals `packages/elements/package.json` version; if `v<version>/parrot.js` exists → throw "pinned versions are immutable"; uploads every file in `dist/` to `v<version>/`, then to `v<major>/`. The workflow runs on tags `v*.*.*`: `npm ci`, `npm test`, `npm run build -w @parrot/elements`, then the script with `wrangler r2 object put parrot-cdn/<key> --file … --content-type … --remote`.
-
-- [ ] **Step 1: Write failing tests**: `refuses to overwrite a pinned version`; `uploads pinned before channel`; `rejects a tag that differs from package.json`.
+- [ ] **Step 1: Write failing tests**: `refuses to overwrite a pinned version`; `copies pinned before channel`; `rejects a version that differs from package.json`; `channel folder is replaced, not merged` (stale files removed); `flags a modified pinned file`; `allows adding a new pinned folder`.
 - [ ] **Step 2: Run** `node --test scripts/` → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
-- [ ] **Step 5: Release 1.0.0**: set `packages/elements` version `1.0.0`, merge, tag `v1.0.0`, push the tag; verify `curl -sI $PARROT_URL/v1/parrot.js` shows `max-age=300` and `$PARROT_URL/v1.0.0/parrot.js` shows `immutable`, and `$PARROT_URL/v1/manifest.json` reports `1.0.0`.
+- [ ] **Step 5: Release 1.0.0 locally**: set `packages/elements` version `1.0.0`, `npm run release:widget`, commit `apps/worker/cdn/v1.0.0` and `apps/worker/cdn/v1`. After the owner's Cloudflare checkpoint and the first deploy: `curl -sI $PARROT_URL/v1/parrot.js` shows `max-age=300`, `$PARROT_URL/v1.0.0/parrot.js` shows `immutable`, `$PARROT_URL/v1/manifest.json` reports `1.0.0`.
 - [ ] **Step 6: Commit** `ci: release the widget to versioned CDN channels`.
 
 ### Task 10: Product site: landing, docs and playground [MFE host] [BFF consumer]
