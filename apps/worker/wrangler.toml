@@ -45,4 +45,4 @@ namespace_id = "1002"
 simple = { limit = 10, period = 60 }
 
 [env.dev.vars]
-TENANTS = '{"scrawl":{"origins":["https://whaletalent.github.io","http://localhost:5173","http://localhost:4173","http://localhost:3000"]},"playground":{"origins":["https://whaletalent.github.io","http://localhost:5173","http://localhost:4173","http://localhost:3000"]}}'
+TENANTS = '{"scrawl":{"origins":["https://whaletalent.github.io","http://localhost:5173","http://localhost:4173","http://localhost:3000"]},"playground":{"origins":["https://whaletalent.github.io","http://localhost:5173","http://localhost:4173","http://localhost:4174","http://localhost:4175","http://localhost:3000"]}}'

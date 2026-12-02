@@ -9,7 +9,7 @@ Parrot: realtime chat you embed in any page as web components, backed by a Cloud
 ## Stack
 
 - Node 24 · TypeScript (strict) · npm workspaces
-- Web components, Cloudflare Worker, Vitest, Playwright (added later)
+- Web components, Cloudflare Worker, Vitest, Playwright (`e2e/`)
 - CI/CD: GitHub Actions
 
 ## Commands (they mirror CI)
@@ -21,6 +21,7 @@ npm run format:check
 npm run typecheck
 npm test
 npm run build
+npm run test:e2e     # Playwright; needs `npx playwright install chromium` once
 ```
 
 ## Architecture

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Parrot e2e hostile host</title>
+    <script type="module" src="http://localhost:8787/v1/parrot.js"></script>
+    <script type="module" src="./host.js"></script>
+    <!-- The worst a host stylesheet can do: reset everything, everywhere. -->
+    <style>
+      * {
+        all: unset !important;
+        font-size: 40px !important;
+      }
+    </style>
+  </head>
+  <body>
+    <button id="host-button" type="button">Host button</button>
+    <output id="host-clicks">0</output>
+    <parrot-presence></parrot-presence>
+    <parrot-unread-badge></parrot-unread-badge>
+    <parrot-chat></parrot-chat>
+  </body>
+</html>
