@@ -21,6 +21,8 @@ describe("register", () => {
       ).toHaveLength(1);
     }
     expect(warn).toHaveBeenCalledTimes(3);
-    expect(warn.mock.calls[0]![1]).toMatchObject({ version: "0.0.0" });
+    expect(warn.mock.calls[0]![1]).toMatchObject({
+      version: __PARROT_VERSION__,
+    });
   });
 });

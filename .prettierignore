@@ -3,3 +3,4 @@ build
 coverage
 package-lock.json
 apps/worker/test/fixtures
+apps/worker/cdn

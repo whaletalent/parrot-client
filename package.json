@@ -19,8 +19,10 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "npm test --workspaces --if-present",
-    "test:e2e": "playwright test"
+    "test": "npm run test:scripts && npm test --workspaces --if-present",
+    "test:e2e": "playwright test",
+    "test:scripts": "node --test \"scripts/*.test.mjs\"",
+    "release:widget": "node scripts/release-widget.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
