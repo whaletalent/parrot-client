@@ -28,11 +28,17 @@ export type Attachment = {
 
 const MAX_FRAME_BYTES = 4096;
 const CLIENT_ID_MAX = 64;
-const MESSAGE_ID_RE = /^[0-9a-z]{1,32}$/;
 const ID_WIDTH = 9; // base36 ms timestamps stay 8–9 chars until the year 5188
+const MESSAGE_ID_RE = new RegExp(`^[0-9a-z]{${ID_WIDTH}}$`);
+/** A room with no sockets and no activity for this long loses its history. */
+const IDLE_WIPE_MS = 24 * 60 * 60 * 1000;
 
 const attachmentOf = (ws: WebSocket) =>
   ws.deserializeAttachment() as Attachment;
+
+/** `exp` is in seconds (JWT); an authed socket expires at that instant. */
+const expiresAt = (a: Attachment) =>
+  a.state === "authed" && a.exp !== undefined ? a.exp * 1000 : null;
 
 function frameTooBig(raw: string): boolean {
   // UTF-8 bytes >= UTF-16 units, so the cheap length check settles most frames.
@@ -78,11 +84,20 @@ export class RoomDO extends DurableObject<Env> {
     if (msg.type === "auth") return this.onAuth(ws, msg.token);
     if (att.state !== "authed" || !att.user)
       return this.reject(ws, "auth_failed", CLOSE.authFailed, "auth first");
+    // The alarm may not have run yet for a token that just lapsed.
+    const exp = expiresAt(att);
+    if (exp !== null && exp <= Date.now()) {
+      this.expire(ws);
+      return this.scheduleAlarm();
+    }
     if (msg.type === "message")
       return this.onMessage(ws, att.user, msg.text, msg.clientId);
     if (!MESSAGE_ID_RE.test(msg.upTo))
       return this.sendError(ws, "bad_message", "bad message id");
-    this.store.setRead(att.user.id, msg.upTo);
+    // A mark past the newest message would hide messages not yet sent.
+    const newest = this.store.newestId();
+    if (newest !== null && msg.upTo <= newest)
+      this.store.setRead(att.user.id, msg.upTo);
   }
 
   async webSocketClose(ws: WebSocket) {
@@ -95,27 +110,49 @@ export class RoomDO extends DurableObject<Env> {
     await this.webSocketClose(ws);
   }
 
+  /**
+   * Reads only attachments and storage, so it behaves the same on a fresh
+   * instance woken from hibernation.
+   */
   async alarm() {
     const now = Date.now();
     for (const ws of this.ctx.getWebSockets()) {
       const a = attachmentOf(ws);
+      const exp = expiresAt(a);
       if (a.state === "pending" && a.openedAt + LIMITS.authTimeoutMs <= now)
         this.closeSocket(ws, CLOSE.authTimeout, "auth timeout");
+      else if (exp !== null && exp <= now) this.expire(ws);
     }
+    const idleSince = this.store.lastActivity();
+    if (!this.hasOpenSockets() && idleSince !== null)
+      if (idleSince + IDLE_WIPE_MS <= now) this.store.wipe();
     await this.scheduleAlarm();
   }
 
   /**
-   * Every time-based deadline of the room. The DO has one alarm, set to the earliest.
-   * Task 4 adds token expiry (`exp`) and the 24 h idle cleanup here.
+   * Every time-based deadline of the room; the DO has one alarm, set to the earliest:
+   * pending-auth timeouts, authed token expiries and, once nobody is connected,
+   * the idle wipe at `lastActivity + 24 h`.
    */
   private deadlines(): number[] {
     const out: number[] = [];
     for (const ws of this.ctx.getWebSockets()) {
       const a = attachmentOf(ws);
+      const exp = expiresAt(a);
       if (a.state === "pending") out.push(a.openedAt + LIMITS.authTimeoutMs);
+      else if (exp !== null) out.push(exp);
     }
+    // While sockets are open the wipe waits; their close reschedules it.
+    const idleSince = this.store.lastActivity();
+    if (!this.hasOpenSockets() && idleSince !== null)
+      out.push(idleSince + IDLE_WIPE_MS);
     return out;
+  }
+
+  private hasOpenSockets(): boolean {
+    return this.ctx
+      .getWebSockets()
+      .some((ws) => attachmentOf(ws).state !== "closed");
   }
 
   private async scheduleAlarm() {
@@ -148,6 +185,7 @@ export class RoomDO extends DurableObject<Env> {
       return this.scheduleAlarm();
     }
 
+    // verifyToken already binds `iss` to this tenant; the iss check is a backstop.
     if (claims.room !== att.room || claims.iss !== att.tenant) {
       this.closeSocket(ws, CLOSE.wrongRoom, "wrong room");
       return this.scheduleAlarm();
@@ -196,13 +234,17 @@ export class RoomDO extends DurableObject<Env> {
 
   private allowSend(sub: string): boolean {
     const now = Date.now();
-    const recent = (this.sent.get(sub) ?? []).filter(
-      (t) => t > now - LIMITS.rateWindowMs,
-    );
-    const ok = recent.length < LIMITS.rateMax;
-    if (ok) recent.push(now);
+    // Slide every window and drop the empty ones, so the map stays small.
+    for (const [s, times] of this.sent) {
+      const recent = times.filter((t) => t > now - LIMITS.rateWindowMs);
+      if (recent.length > 0) this.sent.set(s, recent);
+      else this.sent.delete(s);
+    }
+    const recent = this.sent.get(sub) ?? [];
+    if (recent.length >= LIMITS.rateMax) return false;
+    recent.push(now);
     this.sent.set(sub, recent);
-    return ok;
+    return true;
   }
 
   /** Fixed-width base36 of a strictly increasing ms stamp: unique and sortable. */
@@ -230,8 +272,20 @@ export class RoomDO extends DurableObject<Env> {
   private markClosed(ws: WebSocket) {
     const att = attachmentOf(ws);
     ws.serializeAttachment({ ...att, state: "closed" } satisfies Attachment);
-    if (att.state === "authed" && att.user && !this.presence().has(att.user.id))
+    if (
+      att.state === "authed" &&
+      att.user &&
+      !this.presence().has(att.user.id)
+    ) {
+      this.sent.delete(att.user.id);
       this.broadcast({ type: "left", userId: att.user.id });
+    }
+  }
+
+  /** Token ran out without a refresh. Callers reschedule the alarm afterwards. */
+  private expire(ws: WebSocket) {
+    this.sendError(ws, "token_expired", "token expired");
+    this.closeSocket(ws, CLOSE.tokenExpired, "token expired");
   }
 
   /** Server-side close. Callers reschedule the alarm afterwards. */
