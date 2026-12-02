@@ -7,11 +7,12 @@ export default defineConfig({
       main: "./src/index.ts",
       miniflare: {
         compatibilityDate: "2026-12-02",
-        durableObjects: { ROOMS: "RoomDO" },
+        durableObjects: { ROOMS: { className: "RoomDO", useSQLite: true } },
         r2Buckets: ["CDN"],
         bindings: {
           TENANTS: JSON.stringify({
             scrawl: { origins: ["https://whaletalent.github.io"] },
+            playground: { origins: ["https://whaletalent.github.io"] },
           }),
           DEMO_SECRET: "test-demo-secret",
           TENANT_SECRET_SCRAWL: "test-scrawl-secret",
