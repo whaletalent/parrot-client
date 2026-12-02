@@ -58,6 +58,7 @@ describe("contract", () => {
   });
 
   it("every token appears in theme.css", () => {
-    for (const t of CONTRACT.tokens) expect(themeCss).toContain(t);
+    for (const t of CONTRACT.tokens)
+      expect(themeCss, t).toMatch(new RegExp(`${t}(?![\\w-])`));
   });
 });

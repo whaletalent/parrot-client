@@ -18,6 +18,11 @@ export function register(): void {
       });
       continue;
     }
-    customElements.define(name, ctor);
+    try {
+      customElements.define(name, ctor);
+    } catch (err) {
+      // Never throw into the host page.
+      console.warn("[parrot] could not register", { name, err });
+    }
   }
 }

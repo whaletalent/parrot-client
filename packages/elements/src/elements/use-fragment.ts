@@ -1,5 +1,5 @@
 import { computed, onMounted, onUnmounted, ref, useHost, watch } from "vue";
-import { emitParrot } from "../dom-events";
+import { emitParrot, FORWARDED } from "../dom-events";
 import { resolveLang } from "../i18n";
 import { getRuntime, snapshot } from "../runtime/runtime";
 
@@ -14,6 +14,11 @@ export function useFragment(props: Props) {
   const host = useHost()!;
   const rt = getRuntime();
   const state = rt.state;
+
+  // Subscribe before `setToken` below: it can emit synchronously.
+  const offs = FORWARDED.map((event) =>
+    rt.on(event, (detail) => emitParrot(host, `parrot:${event}`, detail)),
+  );
 
   watch(
     () => [props.token, props.server] as const,
@@ -46,6 +51,7 @@ export function useFragment(props: Props) {
   langObserver.observe(host, { attributes: true, attributeFilter: ["lang"] });
   onUnmounted(() => {
     mounted = false;
+    for (const off of offs) off();
     langObserver.disconnect();
   });
 

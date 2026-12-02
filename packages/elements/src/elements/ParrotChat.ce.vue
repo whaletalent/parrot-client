@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { ErrorCode } from "@parrot/protocol";
 import { computed, onMounted, onUnmounted, ref, useHost, watch } from "vue";
-import { emitParrot } from "../dom-events";
+import { CHAT_ONLY_FORWARDED, emitParrot, FORWARDED } from "../dom-events";
 import { resolveLang, STRINGS } from "../i18n";
-import { getRuntime, snapshot, type RuntimeEvent } from "../runtime/runtime";
+import { getRuntime, snapshot } from "../runtime/runtime";
 import MessageComposer from "./MessageComposer.ce.vue";
 import MessageList from "./MessageList.ce.vue";
 
@@ -22,17 +22,8 @@ const id = Symbol("parrot-chat");
 /** A send-side problem shown in the banner until the next successful send. */
 const notice = ref<"rate_limited" | "too_long" | null>(null);
 
-const FORWARDED: RuntimeEvent[] = [
-  "ready",
-  "message",
-  "unread",
-  "presence",
-  "status",
-  "error",
-  "token-expiring",
-];
 // Subscribe before `setToken` below: it can emit synchronously.
-const offs = FORWARDED.map((event) =>
+const offs = [...FORWARDED, ...CHAT_ONLY_FORWARDED].map((event) =>
   rt.on(event, (detail) => emitParrot(host, `parrot:${event}`, detail)),
 );
 offs.push(

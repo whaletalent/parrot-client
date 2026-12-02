@@ -141,6 +141,22 @@ describe("<parrot-presence>", () => {
 });
 
 describe("fragments", () => {
+  it("a lone badge forwards unread and status on itself, never token-expiring", async () => {
+    const el = document.createElement("parrot-unread-badge");
+    const seen: string[] = [];
+    for (const n of ["unread", "status", "token-expiring"])
+      el.addEventListener(`parrot:${n}`, () => seen.push(n));
+    el.setAttribute("token", token({ exp: Math.floor(Date.now() / 1000) + 1 }));
+    document.body.append(el);
+    await flush();
+    await goOnline();
+    FakeWs.last().receive({ type: "message", message: msg(bob, "hi") });
+    await flush();
+    expect(seen).toContain("status");
+    expect(seen).toContain("unread");
+    expect(seen).not.toContain("token-expiring");
+  });
+
   it("fragments share one connection", async () => {
     const t = token();
     await mount("parrot-chat", { token: t });
