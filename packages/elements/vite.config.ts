@@ -40,6 +40,10 @@ export default defineConfig(({ command }) => ({
     },
     // Vue is bundled in: no `external`.
     target: "es2022",
+    // Browsers with native light-dark(). An older CSS target makes the
+    // minifier lower it to `--lightningcss-light/dark` variables that only
+    // work next to a `color-scheme` rule, which breaks the theme defaults.
+    cssTarget: ["chrome123", "edge123", "firefox120", "safari17.5"],
   },
   // `css: true` so inlined component styles are real in tests, not stubs.
   test: { environment: "happy-dom", css: true },

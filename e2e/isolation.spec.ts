@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { newRoom, openHost, REACT_HOST, send, signToken } from "./support";
 
+/** The light-scheme default of --parrot-accent (#2563eb). */
+const DEFAULT_ACCENT = "rgb(37, 99, 235)";
+
 /** Computed styles that a leaking `all: unset` would wipe; sizes are left out (rem follows the host). */
 const SHADOW_PROPS = [
   "background-color",
@@ -39,6 +42,13 @@ test("host css does not leak in", async ({ browser }) => {
   // Shadow styles survive: the widget's parts compute exactly as they do on
   // a plain host page.
   expect(await shadowStyles(page)).toEqual(await shadowStyles(plain));
+  // ...and they are the real defaults: with no --parrot-accent set, the send
+  // button has the default accent fill (guards light-dark() in the bundle).
+  for (const p of [plain, page])
+    await expect(p.locator("parrot-chat [part=send-button]")).toHaveCSS(
+      "background-color",
+      DEFAULT_ACCENT,
+    );
 
   const chat = page.locator("parrot-chat");
   const input = chat.locator("[part=input]");
