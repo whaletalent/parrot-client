@@ -29,3 +29,7 @@ npm-debug.log*
 graphify-out/
 .superpowers/
 .wrangler/
+
+# worker local secrets
+.dev.vars*
+!.dev.vars.example
