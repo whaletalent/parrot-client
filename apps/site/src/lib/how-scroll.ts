@@ -14,10 +14,11 @@ export const SCENE = {
   numbers: 1130,
   /** On the way out, scrubbed: the numbers fade over the first range, the
    *  copy sinks back into its clips over the second. The pin lets go at
-   *  `length`. */
-  numbersOut: [4680, 4800] as const,
-  linesOut: [4810, 4950] as const,
-  length: 5000,
+   *  `length`. The last step holds as long as the second (~850 px) before
+   *  it leaves; the reference's longer tail had a fourth step to fill. */
+  numbersOut: [3870, 3990] as const,
+  linesOut: [4000, 4140] as const,
+  length: 4200,
   /** The scene runs this far ahead of the pin: the panel and the windows
    *  arrive while the stage scrolls in under the section heading, and the
    *  steps are already up when it pins. The pin is `length - lead` long. */
