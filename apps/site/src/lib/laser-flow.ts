@@ -487,12 +487,15 @@ export interface LaserFlowHandle {
 /**
  * Starts the effect on `canvas`, sized to `container`. `read` returns the
  * current settings and is called every frame. Returns null when WebGL2 or
- * the shader is unavailable; the canvas then stays empty.
+ * the shader is unavailable. `onFail` is called when the effect stops on its
+ * own later (the program fails to link, or the GPU drops the context): the
+ * canvas is then empty, so the caller should put its fallback back.
  */
 export function createLaserFlow(
   container: HTMLElement,
   canvas: HTMLCanvasElement,
   read: () => LaserFlowSettings,
+  onFail: () => void = () => {},
 ): LaserFlowHandle | null {
   const gl = canvas.getContext("webgl2", {
     alpha: true,
@@ -745,6 +748,7 @@ export function createLaserFlow(
       }
       if (!resolveProgram()) {
         dispose();
+        onFail();
         return;
       }
     }
@@ -787,6 +791,13 @@ export function createLaserFlow(
   });
   intersection.observe(container);
   document.addEventListener("visibilitychange", onVisibility);
+  // A GPU reset or too many contexts: stop, and let the caller fall back.
+  const onContextLost = () => {
+    if (!alive) return;
+    dispose();
+    onFail();
+  };
+  canvas.addEventListener("webglcontextlost", onContextLost);
 
   const release = () => {
     if (gl.isContextLost()) return;
@@ -804,6 +815,7 @@ export function createLaserFlow(
     resizeObserver.disconnect();
     intersection.disconnect();
     document.removeEventListener("visibilitychange", onVisibility);
+    canvas.removeEventListener("webglcontextlost", onContextLost);
     gl.deleteBuffer(buffer);
     gl.deleteVertexArray(vao);
     release();

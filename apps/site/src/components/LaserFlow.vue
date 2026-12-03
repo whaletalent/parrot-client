@@ -60,15 +60,25 @@ const props = withDefaults(
   },
 );
 
+/** The effect cannot run (no WebGL2, a failed shader, a lost context). */
+const emit = defineEmits<{ unavailable: [] }>();
+
 const container = ref<HTMLElement | null>(null);
 const canvas = ref<HTMLCanvasElement | null>(null);
 let flow: LaserFlowHandle | null = null;
 
 onMounted(() => {
   if (!container.value || !canvas.value) return;
-  flow = createLaserFlow(container.value, canvas.value, () =>
-    normalize({ ...props }),
+  flow = createLaserFlow(
+    container.value,
+    canvas.value,
+    () => normalize({ ...props }),
+    () => {
+      flow = null;
+      emit("unavailable");
+    },
   );
+  if (!flow) emit("unavailable");
 });
 watch(
   () => ({ ...props }),

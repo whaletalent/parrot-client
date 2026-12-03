@@ -37,9 +37,11 @@ const beamAt = ref(0.6);
  * The WebGL laser runs only where it is cheap to: a wide screen with a fine
  * pointer and motion allowed. It starts once the page has loaded and the
  * main thread is idle, so it never competes with the first paint. Everywhere
- * else (and until then) a CSS glow stands in.
+ * else (and until then) a CSS glow stands in, and it comes back if WebGL
+ * turns out to be missing or the GPU drops the context.
  */
 const laserOn = ref(false);
+const laserFailed = ref(false);
 let ro: ResizeObserver | undefined;
 function startLaserWhenIdle() {
   const fits = matchMedia(
@@ -83,7 +85,7 @@ function onUnread(n: number) {
   <section id="top" ref="hero" class="band hero" aria-labelledby="hero-title">
     <!-- The light falls from the top of the hero onto the demo window. -->
     <LaserFlow
-      v-if="laserOn"
+      v-if="laserOn && !laserFailed"
       class="laser"
       aria-hidden="true"
       :surface="win"
@@ -98,6 +100,7 @@ function onUnread(n: number) {
       :dpr="0.35"
       :fps="30"
       :dots="0"
+      @unavailable="laserFailed = true"
     />
     <div class="wrap">
       <div>
@@ -138,7 +141,7 @@ function onUnread(n: number) {
         </div>
       </div>
       <div class="field" aria-hidden="true">
-        <div v-if="!laserOn" class="glow"></div>
+        <div v-if="!laserOn || laserFailed" class="glow"></div>
         <div ref="win" class="win">
           <div class="bar">
             <i></i><i></i><i></i><span class="label">your-game.app</span>
