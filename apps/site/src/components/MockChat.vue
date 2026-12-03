@@ -15,8 +15,16 @@ const props = withDefaults(
     loop?: boolean;
     /** "connecting" shows the header before the socket is up. */
     status?: "online" | "connecting";
+    /** The widget's dark default theme instead of the light one. */
+    dark?: boolean;
   }>(),
-  { script: () => [], opening: 2, loop: true, status: "online" },
+  {
+    script: () => [],
+    opening: 2,
+    loop: true,
+    status: "online",
+    dark: false,
+  },
 );
 const emit = defineEmits<{ unread: [count: number] }>();
 
@@ -27,6 +35,10 @@ const PEOPLE: Record<string, { name: string; color: string }> = {
   [ME]: { name: "You", color: "#15985d" },
 };
 const FACES = ["AN", "JO", "LU"] as const;
+/** Name colours that keep their contrast on the dark surface. */
+const ON_DARK: Record<string, string> = { JO: "#8fb3c7" };
+const nameColor = (who: string) =>
+  (props.dark && ON_DARK[who]) || PEOPLE[who]?.color;
 const MAX_ITEMS = 7;
 
 type Item =
@@ -87,7 +99,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="pchat">
+  <div class="pchat" :class="{ dark }">
     <div class="pc-h">
       <span class="room">{{ room }}</span>
       <span class="on" :class="{ wait: status === 'connecting' }">{{
@@ -114,7 +126,7 @@ onBeforeUnmount(() => {
             <span
               class="who"
               :style="{
-                color: item.who === ME ? 'inherit' : PEOPLE[item.who]?.color,
+                color: item.who === ME ? 'inherit' : nameColor(item.who),
               }"
               >{{ PEOPLE[item.who]?.name }}<time>{{ item.time }}</time></span
             >
@@ -167,6 +179,16 @@ onBeforeUnmount(() => {
   overflow: hidden;
   font: 15px/1.45 var(--font-sans);
   min-height: 0;
+}
+.pchat.dark {
+  --a: #2fb574;
+  --at: #0f1a13;
+  --sf: #18211b;
+  --rs: #243029;
+  --tx: #eef1ec;
+  --mu: #9aa89e;
+  --bd: #2e3a32;
+  --own: #2fb574;
 }
 .pc-h {
   display: flex;

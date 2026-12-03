@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import LaserFlow from "../components/LaserFlow.vue";
 import MockChat from "../components/MockChat.vue";
-import ParrotLogo from "../components/ParrotLogo.vue";
 import type { Line } from "../lib/conversation";
 
 const SCRIPT: readonly Line[] = [
@@ -23,6 +23,8 @@ const LINES = [
 ];
 
 const unread = ref(2);
+/** The window the laser lands on. */
+const win = ref<HTMLElement | null>(null);
 const count = ref<HTMLElement | null>(null);
 
 function onUnread(n: number) {
@@ -75,14 +77,26 @@ function onUnread(n: number) {
         </div>
       </div>
       <div class="field" aria-hidden="true">
-        <div class="bg"></div>
-        <ParrotLogo class="mascot" />
-        <MockChat
-          class="chat"
-          room="match-42"
-          :script="SCRIPT"
-          @unread="onUnread"
+        <LaserFlow
+          class="laser"
+          :surface="win"
+          color="#15985d"
+          :beam-position="0.56"
+          :fog="0.5"
+          :mouse-interaction="false"
         />
+        <div ref="win" class="win">
+          <div class="bar">
+            <i></i><i></i><i></i><span class="label">your-game.app</span>
+          </div>
+          <MockChat
+            class="chat"
+            dark
+            room="match-42"
+            :script="SCRIPT"
+            @unread="onUnread"
+          />
+        </div>
         <div class="chip chip-badge">
           <span ref="count" class="count">{{ unread }}</span><code
             >&lt;parrot-unread-badge&gt;</code
@@ -101,8 +115,18 @@ function onUnread(n: number) {
 </template>
 
 <style scoped>
+/* The one dark section: the darkest ground of the palette, so the laser
+   reads at its native strength. It slides up under the sticky nav (88px:
+   14px + a 60px pill + 14px) and ends in rounded corners on the light page. */
 .hero {
-  padding-top: clamp(24px, 4vw, 56px);
+  --nav-h: 88px;
+  color-scheme: dark;
+  background: var(--bg);
+  color: var(--ink);
+  margin-top: calc(-1 * var(--nav-h));
+  padding-top: calc(var(--nav-h) + clamp(24px, 4vw, 56px));
+  border-radius: 0 0 clamp(24px, 3vw, 40px) clamp(24px, 3vw, 40px);
+  overflow: clip;
 }
 .wrap {
   display: grid;
@@ -160,55 +184,71 @@ function onUnread(n: number) {
   color: var(--muted);
 }
 
-/* The green field with the chat, the mascot and the floating chips. */
+/* The laser falls onto a dark app window; the badge and the presence
+   chips float loose around it, like widgets placed elsewhere on a page. */
 .field {
   position: relative;
   height: clamp(540px, 62vw, 660px);
 }
-.bg {
+.laser {
   position: absolute;
-  inset: 0;
-  border-radius: 32px;
+  inset: -14% -10% -6%;
+  width: auto;
+  height: auto;
+  /* Fade the canvas out before its edges so the fog never shows a seam. */
+  mask-image: radial-gradient(closest-side at 50% 55%, #000 70%, transparent);
+}
+.win {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 24%;
+  bottom: 6%;
+  display: flex;
+  flex-direction: column;
+  border-radius: 22px;
+  background: var(--code-bg);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.06),
+    0 40px 80px -36px rgb(8 30 18 / 0.7);
+  overflow: hidden;
+  opacity: 0;
+  animation: up 800ms var(--ease-out) 300ms forwards;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 18px;
+}
+.bar i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--coral);
+}
+.bar i:nth-child(2) {
+  background: var(--yellow);
+}
+.bar i:nth-child(3) {
   background: var(--green);
-  clip-path: inset(100% 0 0 0 round 32px);
-  animation: reveal 1100ms var(--ease-io) 250ms forwards;
 }
-@keyframes reveal {
-  to {
-    clip-path: inset(0 0 0 0 round 32px);
-  }
-}
-.bg::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(
-      circle at 1px 1px,
-      rgb(255 255 255 / 0.16) 1px,
-      transparent 1.5px
-    )
-    0 0 / 22px 22px;
+.label {
+  margin-left: 8px;
+  font: 500 12px/1 var(--font-mono);
+  color: #7e8f83;
 }
 .chat {
-  position: absolute;
-  left: 12%;
-  right: 12%;
-  top: 16%;
-  bottom: 14%;
-  opacity: 0;
-  animation: up 800ms var(--ease-out) 900ms forwards;
-}
-.mascot {
-  position: absolute;
-  z-index: 2;
-  width: 92px;
-  left: 5%;
-  top: -40px;
-  transform-origin: 50% 90%;
-  animation: bob 3.4s var(--ease-io) infinite alternate;
+  flex: 1;
+  min-height: 0;
+  margin: 0 10px 10px;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px #2e3a32;
 }
 .chip {
+  /* The chips stay light: loose widgets on the dark page, like a badge in a
+     host's header. */
+  color-scheme: light;
   position: absolute;
   display: flex;
   align-items: center;
@@ -231,13 +271,15 @@ function onUnread(n: number) {
   font-size: 12px;
 }
 .chip-badge {
-  right: 12%;
-  top: 4.5%;
+  z-index: 2;
+  right: 2%;
+  top: calc(24% - 22px);
   animation-delay: 1300ms, 1900ms;
 }
 .chip-pres {
-  left: 12%;
-  bottom: 3.5%;
+  z-index: 2;
+  left: 2%;
+  bottom: calc(6% - 22px);
   animation-delay: 1500ms, 2100ms;
 }
 @keyframes pop {
@@ -263,15 +305,12 @@ function onUnread(n: number) {
   .field {
     height: 540px;
   }
+  .win {
+    left: 6%;
+    right: 6%;
+  }
   .chip-badge {
-    right: 6%;
-  }
-  .chip-pres {
-    left: 6%;
-  }
-  .chat {
-    left: 6%;
-    right: 6%;
+    right: 0;
   }
 }
 @media (max-width: 520px) {
@@ -279,16 +318,12 @@ function onUnread(n: number) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px 16px;
   }
-  .mascot {
-    width: 70px;
-    top: -26px;
-  }
   .chip code {
     display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mascot,
+  .win,
   .chip {
     animation: none !important;
     opacity: 1;
