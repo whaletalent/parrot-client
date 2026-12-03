@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CONTRACT } from "@parrot/elements/contract";
-import { presets } from "../src/playground/presets";
 import {
   applyValues,
   resetToken,
@@ -22,21 +21,31 @@ describe("playground", () => {
     );
   });
 
-  it("presets only use CONTRACT tokens", () => {
-    const known: readonly string[] = CONTRACT.tokens;
-    expect(Object.keys(presets.Paper).length).toBeGreaterThan(0);
-    for (const preset of Object.values(presets))
-      for (const name of Object.keys(preset)) expect(known).toContain(name);
-    expect(presets.Neutral).toEqual({});
+  it("toCss adds the colour scheme last when one is given", () => {
+    expect(toCss({}, "dark")).toBe(
+      "parrot-chat, parrot-unread-badge, parrot-presence {\n  color-scheme: dark;\n}",
+    );
+    expect(
+      toCss(
+        { "--parrot-accent": "#e4574a", "--parrot-own-bubble": "#e4574a" },
+        "light",
+      ),
+    ).toBe(
+      "parrot-chat, parrot-unread-badge, parrot-presence {\n  --parrot-accent: #e4574a;\n  --parrot-own-bubble: #e4574a;\n  color-scheme: light;\n}",
+    );
   });
 
-  it("applying a preset sets CSS variables on the wrapper", () => {
+  it("applyValues sets CONTRACT tokens on the wrapper and clears the rest", () => {
     const wrapper = document.createElement("div");
-    applyValues(wrapper, presets.Paper);
-    expect(wrapper.style.getPropertyValue("--parrot-accent")).toBe(
-      presets.Paper["--parrot-accent"],
-    );
-    applyValues(wrapper, presets.Neutral);
+    const known: readonly string[] = CONTRACT.tokens;
+    const values: TokenValues = {
+      "--parrot-accent": "#e4574a",
+      "--parrot-radius": "8px",
+    };
+    for (const name of Object.keys(values)) expect(known).toContain(name);
+    applyValues(wrapper, values);
+    expect(wrapper.style.getPropertyValue("--parrot-accent")).toBe("#e4574a");
+    applyValues(wrapper, {});
     expect(wrapper.style.getPropertyValue("--parrot-accent")).toBe("");
   });
 });
@@ -115,7 +124,10 @@ describe("token source", () => {
 
 describe("token reset and sanitising", () => {
   it("reset removes the token from values and from toCss", () => {
-    const values: TokenValues = { ...presets.Paper };
+    const values: TokenValues = {
+      "--parrot-accent": "#8a5a2b",
+      "--parrot-radius": "4px",
+    };
     const after = resetToken(values, "--parrot-accent");
     expect("--parrot-accent" in after).toBe(false);
     expect(toCss(after)).not.toContain("--parrot-accent:");
