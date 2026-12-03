@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from "vue";
-import LaserFlow from "../components/LaserFlow.vue";
+import { defineAsyncComponent, onBeforeUnmount, onMounted, ref } from "vue";
 import MockChat from "../components/MockChat.vue";
-import revealSheet from "../assets/laser-reveal.svg";
 import type { Line } from "../lib/conversation";
+
+// Its own chunk: only wide screens load it, and only after the page is idle.
+const LaserFlow = defineAsyncComponent(
+  () => import("../components/LaserFlow.vue"),
+);
 
 const SCRIPT: readonly Line[] = [
   { who: "AN", text: "Round 3 starts in 10 seconds" },
@@ -30,23 +33,39 @@ const hero = ref<HTMLElement | null>(null);
 /** Where the beam falls, across the hero: just right of the window's middle,
  *  so it always lands on the window's top edge, whatever the layout. */
 const beamAt = ref(0.6);
-/** On one column the text sits above the window: start the light just
- *  above the window so the beam never crosses the copy. */
-const laserTop = ref(0);
-const stacked = matchMedia("(max-width: 900px)");
+/**
+ * The WebGL laser runs only where it is cheap to: a wide screen with a fine
+ * pointer and motion allowed. It starts once the page has loaded and the
+ * main thread is idle, so it never competes with the first paint. Everywhere
+ * else (and until then) a CSS glow stands in.
+ */
+const laserOn = ref(false);
 let ro: ResizeObserver | undefined;
+function startLaserWhenIdle() {
+  const fits = matchMedia(
+    "(min-width: 901px) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
+  ).matches;
+  if (!fits) return;
+  const go = () => {
+    const idle =
+      window.requestIdleCallback ?? ((fn: () => void) => setTimeout(fn, 200));
+    idle(() => (laserOn.value = true), { timeout: 2500 });
+  };
+  if (document.readyState === "complete") go();
+  else addEventListener("load", go, { once: true });
+}
 function placeBeam() {
   if (!hero.value || !win.value) return;
   const h = hero.value.getBoundingClientRect();
   const w = win.value.getBoundingClientRect();
   if (h.width > 0) beamAt.value = (w.left + w.width * 0.56 - h.left) / h.width;
-  laserTop.value = stacked.matches ? Math.max(0, w.top - h.top - 120) : 0;
 }
 onMounted(() => {
   placeBeam();
   ro = new ResizeObserver(placeBeam);
   if (hero.value) ro.observe(hero.value);
   if (win.value) ro.observe(win.value);
+  startLaserWhenIdle();
 });
 onBeforeUnmount(() => ro?.disconnect());
 const count = ref<HTMLElement | null>(null);
@@ -62,13 +81,12 @@ function onUnread(n: number) {
 
 <template>
   <section id="top" ref="hero" class="band hero" aria-labelledby="hero-title">
-    <!-- The light falls from the top of the hero onto the demo window and
-         lights up a sheet of Parrot UI around the cursor. -->
+    <!-- The light falls from the top of the hero onto the demo window. -->
     <LaserFlow
+      v-if="laserOn"
       class="laser"
       aria-hidden="true"
       :surface="win"
-      :style="{ top: `${laserTop}px` }"
       color="#15985d"
       :beam-position="beamAt"
       :intensity="2.2"
@@ -77,9 +95,9 @@ function onUnread(n: number) {
       :spill="1.3"
       :fog="0.55"
       :dust="1.6"
-      :reveal-image="revealSheet"
-      :reveal-radius="220"
-      :reveal-opacity="0.6"
+      :dpr="0.35"
+      :fps="30"
+      :dots="0"
     />
     <div class="wrap">
       <div>
@@ -120,6 +138,7 @@ function onUnread(n: number) {
         </div>
       </div>
       <div class="field" aria-hidden="true">
+        <div v-if="!laserOn" class="glow"></div>
         <div ref="win" class="win">
           <div class="bar">
             <i></i><i></i><i></i><span class="label">your-game.app</span>
@@ -165,13 +184,14 @@ function onUnread(n: number) {
   position: relative;
   isolation: isolate;
 }
-.laser {
+/* `.hero .laser`: outranks the component's own `position: relative`, whose
+   lazy chunk's CSS lands after this. */
+.hero .laser {
   position: absolute;
   inset: 0;
   z-index: -1;
-  /* Fade in from the top edge, so a canvas that starts mid-hero (one
-     column) shows no seam. */
-  mask-image: linear-gradient(transparent, #000 48px);
+  /* Fade the canvas in: it starts after load, and the beam drops in. */
+  animation: fade-in 600ms var(--ease-out);
 }
 .wrap {
   display: grid;
@@ -234,6 +254,31 @@ function onUnread(n: number) {
 .field {
   position: relative;
   height: clamp(540px, 62vw, 660px);
+}
+/* The stand-in for the laser: a beam and its splash on the window's top
+   edge, in CSS. Out of the flow, so it shifts nothing. */
+.glow {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: calc(24% - 240px);
+  height: 330px;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      60% 22% at 56% 74%,
+      rgb(150 255 205 / 0.85),
+      rgb(21 152 93 / 0.5) 45%,
+      transparent 75%
+    ),
+    radial-gradient(90% 40% at 56% 76%, rgb(21 152 93 / 0.35), transparent 70%),
+    linear-gradient(
+      90deg,
+      transparent calc(56% - 2px),
+      rgb(210 255 232 / 0.9) 56%,
+      transparent calc(56% + 2px)
+    );
+  mask-image: linear-gradient(transparent, #000 40%);
 }
 .win {
   position: absolute;
@@ -318,6 +363,11 @@ function onUnread(n: number) {
   left: 2%;
   bottom: calc(6% - 22px);
   animation-delay: 1500ms, 2100ms;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
 }
 @keyframes pop {
   from {

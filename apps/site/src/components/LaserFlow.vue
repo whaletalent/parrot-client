@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // LaserFlow from React Bits (https://reactbits.dev), ported to Vue. The
 // engine lives in lib/laser-flow.ts; see its header for credit and licence.
-// Decorative: the canvas is aria-hidden and ignores the pointer.
+// Decorative: the canvas is aria-hidden and ignores the pointer. The
+// original's cursor effects (lens, image reveal) are left out.
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import {
   createLaserFlow,
@@ -28,14 +29,11 @@ const props = withDefaults(
     pulse?: number;
     speed?: number;
     seed?: number;
-    mouseInteraction?: boolean;
-    revealImage?: string;
-    revealRadius?: number;
-    revealOpacity?: number;
     intro?: boolean;
     theme?: "dark" | "light";
     paused?: boolean;
     dpr?: number;
+    fps?: number;
   }>(),
   {
     surface: null,
@@ -54,14 +52,11 @@ const props = withDefaults(
     pulse: 1.5,
     speed: 1.5,
     seed: 3,
-    mouseInteraction: true,
-    revealImage: undefined,
-    revealRadius: 220,
-    revealOpacity: 0.6,
     intro: true,
     theme: "dark",
     paused: false,
     dpr: undefined,
+    fps: 0,
   },
 );
 

@@ -30,6 +30,7 @@ const ACCENTS = [
 ] as const;
 const DEFAULT_RADIUS = 16;
 
+const root = ref<HTMLElement | null>(null);
 const wrapper = ref<HTMLElement | null>(null);
 const chat = ref<HTMLElement | null>(null);
 const values = reactive<TokenValues>({});
@@ -172,10 +173,30 @@ async function loadVersion() {
 
 const refresh = () => source.request();
 
-onMounted(() => {
+/**
+ * The widget, its token and the version line are for this section only:
+ * start them when it comes within a screen or so of the viewport, so they
+ * never hold up the hero (the widget's first run is a long task).
+ */
+let started = false;
+let near: IntersectionObserver | undefined;
+function start() {
+  if (started) return;
+  started = true;
+  near?.disconnect();
   loadWidget();
   void loadVersion();
   refresh();
+}
+
+onMounted(() => {
+  if (root.value) {
+    near = new IntersectionObserver(
+      (es) => es.some((e) => e.isIntersecting) && start(),
+      { rootMargin: "1000px 0px" },
+    );
+    near.observe(root.value);
+  }
   chat.value?.addEventListener("parrot:token-expiring", refresh);
   if (seg.value) {
     segObserver = new ResizeObserver(moveHighlight);
@@ -184,6 +205,7 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
   chat.value?.removeEventListener("parrot:token-expiring", refresh);
+  near?.disconnect();
   source.stop();
   segObserver?.disconnect();
   for (const t of labelTimers) clearTimeout(t);
@@ -191,7 +213,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section id="design" class="band show" aria-labelledby="design-title">
+  <section
+    id="design"
+    ref="root"
+    class="band show"
+    aria-labelledby="design-title"
+  >
     <div class="wrap">
       <p class="kicker">The default design</p>
       <h2 id="design-title" class="h2">

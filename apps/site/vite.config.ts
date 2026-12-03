@@ -11,5 +11,11 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    // Keep light-dark() native. Lowered, it becomes `--lightningcss-*`
+    // variables resolved where the tokens are declared (:root, light), so the
+    // dark hero (`color-scheme: dark` on one section) would stay light.
+    cssTarget: ["chrome123", "edge123", "firefox120", "safari17.5"],
+  },
   test: { environment: "happy-dom" },
 });

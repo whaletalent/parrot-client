@@ -27,6 +27,8 @@ test("the site playground loads the widget with a demo token", async ({
   const errors: Error[] = [];
   page.on("pageerror", (e) => errors.push(e));
   await page.goto(SITE);
+  // The playground loads its widget as the section comes near.
+  await page.locator("#design").scrollIntoViewIfNeeded();
   const chat = page.locator("#design parrot-chat");
   await expect(chat).toHaveAttribute("token", /^ey/);
   // Online: the composer is enabled once text is typed, and the visitor is present.

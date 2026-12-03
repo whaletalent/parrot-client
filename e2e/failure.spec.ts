@@ -26,6 +26,8 @@ test("an unreachable bundle leaves the site usable", async ({ page }) => {
   page.on("pageerror", (e) => errors.push(e));
   await page.route(/\/v1\/parrot\.js$/, (route) => route.abort());
   await page.goto(SITE);
+  // The playground loads its widget as the section comes near.
+  await page.locator("#design").scrollIntoViewIfNeeded();
 
   await expect(page.getByText("Parrot is unreachable")).toBeVisible();
   // The rest of the page still works: the Mode control toggles.

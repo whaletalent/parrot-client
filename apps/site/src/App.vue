@@ -1,12 +1,10 @@
 <script setup lang="ts">
+import { defineAsyncComponent } from "vue";
 import Nav from "./sections/Nav.vue";
 import Hero from "./sections/Hero.vue";
-import HowItWorks from "./sections/HowItWorks.vue";
-import Design from "./sections/Design.vue";
-import Pieces from "./sections/Pieces.vue";
-import Statement from "./sections/Statement.vue";
-import Close from "./sections/Close.vue";
 import Footer from "./sections/Footer.vue";
+
+const Rest = defineAsyncComponent(() => import("./sections/Rest.vue"));
 </script>
 
 <template>
@@ -14,11 +12,7 @@ import Footer from "./sections/Footer.vue";
   <Nav />
   <main id="main">
     <Hero />
-    <HowItWorks />
-    <Design />
-    <Pieces />
-    <Statement />
-    <Close />
+    <Rest />
   </main>
   <Footer />
 </template>

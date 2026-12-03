@@ -4,7 +4,11 @@
  * variant) to a framework-free engine; the Vue wrapper is
  * components/LaserFlow.vue. React Bits is licensed MIT + Commons Clause, see
  * https://github.com/DavidHDev/react-bits. The shader and the maths are kept
- * as published; only the React hooks were translated.
+ * as published, minus the cursor effects (lens and image reveal), with
+ * two performance changes: the smoke uses three noise
+ * octaves instead of five, and the loop can be capped (`fps`) and drawn at a
+ * reduced internal resolution (`dpr` below 1, upscaled by CSS: the glow is
+ * soft). Otherwise only the React hooks were translated.
  */
 
 const VERTEX = `#version 300 es
@@ -26,10 +30,6 @@ uniform float uRadius;
 uniform vec3 uIntro;
 uniform vec4 uPour;
 uniform vec2 uRun;
-uniform vec4 uLens;
-uniform sampler2D uReveal;
-uniform vec4 uRevealMap;
-uniform vec2 uRevealInfo;
 uniform float uAtmosphere;
 uniform vec4 uAmount;
 uniform vec4 uShape;
@@ -71,7 +71,7 @@ float fbm(vec2 p) {
   float v = 0.0;
   float a = 0.5;
   mat2 m = mat2(1.6, 1.2, -1.2, 1.6);
-  for (int i = 0; i < 5; i++) {
+  for (int i = 0; i < 3; i++) {
     v += a * noise(p);
     p = m * p;
     a *= 0.5;
@@ -234,9 +234,6 @@ void main() {
   col += easeLight(glowR * rightHalf + NAVY * 0.9 * haloR, uPour.w);
   col += easeLight(glowL * (1.0 - rightHalf) + NAVY * 0.9 * haloL, uPour.z);
 
-  vec2 toLens = frag - uLens.xy;
-  float lens = exp(-dot(toLens, toLens) / sq(uLens.z)) * uLens.w;
-  col *= 1.0 + 0.35 * lens * hug;
   float fogAmount = uAmount.y * uAtmosphere;
   float near = exp(-adx / 150.0);
   float envelope = near * (0.3 + 0.4 * exp(-hp / 50.0) + 1.2 * exp(-p.y / 120.0));
@@ -253,34 +250,12 @@ void main() {
     fog += sideK * 2.2 * surfaceLit * (smoothstep(0.38, 0.72, cloud) - 0.35) * fogMask;
     float smoke = smoothstep(0.3, 0.75, cloud);
     fog += BEAM * 0.35 * exp(-adx / (22.0 * beamWidth)) * (0.35 + 0.9 * smoke) * fogMask * top * drop;
-    col += fog * fogAmount * (1.0 + 1.2 * lens) * mix(1.0, 0.45, uTheme);
-  }
-
-  if (uRevealInfo.y > 0.001 && uLens.w > 0.002) {
-    vec2 toReveal = frag - uLens.xy;
-    float reveal = exp(-dot(toReveal, toReveal) / sq(uRevealInfo.x)) * uLens.w;
-    vec2 uv = frag * uRevealMap.xy + uRevealMap.zw;
-    float onImage = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
-    vec4 ui = texture(uReveal, uv);
-    float ink = max(ui.r, max(ui.g, ui.b)) * onImage;
-    float lit = clamp(col.b * 0.9, 0.0, 1.0) * (1.0 - smoothstep(0.9, 2.2, col.b));
-    float clearance = smoothstep(60.0 * sqrt(beamWidth), 150.0 * sqrt(beamWidth), adx);
-    col += mix(BEAM, WHITE, 0.4) * ink * reveal * lit * clearance * uRevealInfo.y * 2.2;
+    col += fog * fogAmount * mix(1.0, 0.45, uTheme);
   }
 
   float haze = col.b;
   float dotGrid = 1.0 - smoothstep(0.16, 0.32, length(fract(frag / 3.0) - 0.5));
-  col += BEAM * dotGrid * clamp(haze, 0.0, 1.5) * (1.0 - smoothstep(1.5, 4.0, haze)) * (0.18 + 0.3 * lens) * uExtra.y;
-  if (lens > 0.002) {
-    vec2 drift = frag - vec2(0.0, t * 14.0);
-    vec2 sparkCell = floor(drift / 7.0);
-    vec2 sparkPos = (sparkCell + 0.2 + 0.6 * vec2(hash(sparkCell + 5.1), hash(sparkCell + 2.3))) * 7.0;
-    float sparkDist = length(drift - sparkPos);
-    float sparkOn = step(0.8, hash(sparkCell + 8.8));
-    float sparkTwinkle = 0.5 + 0.5 * sin(t * 5.0 + hash(sparkCell + 3.7) * 6.283);
-    col += WHITE * exp(-sparkDist * sparkDist / 0.35) * sparkOn * sparkTwinkle * lens * clamp(haze * 1.5, 0.0, 1.0) * 1.6 * uAmount.z;
-  }
-
+  col += BEAM * dotGrid * clamp(haze, 0.0, 1.5) * (1.0 - smoothstep(1.5, 4.0, haze)) * 0.18 * uExtra.y;
   float dustAmount = uAmount.z;
   if (dustAmount > 0.001) {
     float dustLp = log(max(psi, 1.0) / (120.0 * flare * flare)) * 2.2;
@@ -448,10 +423,6 @@ const UNIFORMS = [
   "uIntro",
   "uPour",
   "uRun",
-  "uLens",
-  "uReveal",
-  "uRevealMap",
-  "uRevealInfo",
   "uAtmosphere",
   "uAmount",
   "uShape",
@@ -479,14 +450,12 @@ export interface LaserFlowSettings {
   pulse: number;
   speed: number;
   seed: number;
-  mouseInteraction: boolean;
-  revealImage?: string;
-  revealRadius: number;
-  revealOpacity: number;
   intro: boolean;
   theme: "dark" | "light";
   paused: boolean;
   dpr?: number;
+  /** Frame cap; 0 or unset draws on every animation frame. */
+  fps?: number;
 }
 
 /** Clamps the settings the way the original component does. */
@@ -506,8 +475,6 @@ export function normalize(s: LaserFlowSettings): LaserFlowSettings {
     streaks: Math.max(0, s.streaks),
     dots: Math.max(0, s.dots),
     pulse: Math.max(0, s.pulse),
-    revealRadius: Math.max(1, s.revealRadius),
-    revealOpacity: clamp(s.revealOpacity, 0, 1),
   };
 }
 
@@ -568,24 +535,6 @@ export function createLaserFlow(
     return true;
   };
 
-  const revealTexture = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, revealTexture);
-  gl.texImage2D(
-    gl.TEXTURE_2D,
-    0,
-    gl.RGBA,
-    1,
-    1,
-    0,
-    gl.RGBA,
-    gl.UNSIGNED_BYTE,
-    new Uint8Array([0, 0, 0, 0]),
-  );
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-
   const probe = document.createElement("canvas");
   probe.width = 1;
   probe.height = 1;
@@ -601,15 +550,6 @@ export function createLaserFlow(
     colorKey: "",
     tints: buildTints([0.22, 0.28, 1]),
     observed: null as HTMLElement | null,
-    pointer: { x: 0, y: 0, inside: false },
-    lens: { x: 0, y: 0, vx: 0, vy: 0, strength: 0, placed: false },
-    reveal: {
-      src: "",
-      ready: false,
-      width: 1,
-      height: 1,
-      image: null as HTMLImageElement | null,
-    },
   };
   let raf = 0;
   let last = 0;
@@ -630,46 +570,6 @@ export function createLaserFlow(
     if (s.color === state.colorKey) return;
     state.colorKey = s.color;
     state.tints = buildTints(toRgb(s.color));
-  };
-
-  const resolveReveal = (s: LaserFlowSettings) => {
-    const src = s.revealImage ? String(s.revealImage) : "";
-    const reveal = state.reveal;
-    if (src === reveal.src) return;
-    reveal.src = src;
-    reveal.ready = false;
-    if (reveal.image) reveal.image.onload = null;
-    if (!src) return;
-    const image = new Image();
-    image.crossOrigin = "anonymous";
-    image.decoding = "async";
-    image.onload = () => {
-      if (!alive || reveal.src !== src) return;
-      const width = image.naturalWidth || image.width || 1;
-      const height = image.naturalHeight || image.height || 1;
-      const scale = Math.min(1, 2048 / Math.max(width, height));
-      const sheet = document.createElement("canvas");
-      sheet.width = Math.max(1, Math.round(width * scale));
-      sheet.height = Math.max(1, Math.round(height * scale));
-      sheet.getContext("2d")?.drawImage(image, 0, 0, sheet.width, sheet.height);
-      gl.bindTexture(gl.TEXTURE_2D, revealTexture);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-      gl.texImage2D(
-        gl.TEXTURE_2D,
-        0,
-        gl.RGBA,
-        gl.RGBA,
-        gl.UNSIGNED_BYTE,
-        sheet,
-      );
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      reveal.width = sheet.width;
-      reveal.height = sheet.height;
-      reveal.ready = true;
-      handle.wake();
-    };
-    image.src = src;
-    reveal.image = image;
   };
 
   const measure = (s: LaserFlowSettings, width: number, height: number) => {
@@ -818,33 +718,6 @@ export function createLaserFlow(
     gl.uniform3f(u.uIntro, front, bloom, flash);
     gl.uniform4f(u.uPour, frontL, frontR, fillL, fillR);
     gl.uniform2f(u.uRun, runFront, beadStrength);
-    gl.uniform4f(
-      u.uLens,
-      state.lens.x,
-      state.lens.y,
-      95 * scale,
-      state.lens.strength,
-    );
-    resolveReveal(s);
-    const { reveal } = state;
-    const cover = Math.max(width / reveal.width, height / reveal.height);
-    const coverWidth = reveal.width * cover;
-    const coverHeight = reveal.height * cover;
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, revealTexture);
-    gl.uniform1i(u.uReveal, 0);
-    gl.uniform4f(
-      u.uRevealMap,
-      1 / coverWidth,
-      1 / coverHeight,
-      (coverWidth - width) / 2 / coverWidth,
-      (coverHeight - height) / 2 / coverHeight,
-    );
-    gl.uniform2f(
-      u.uRevealInfo,
-      s.revealRadius,
-      reveal.ready ? s.revealOpacity : 0,
-    );
     gl.uniform1f(u.uAtmosphere, atmosphere);
     gl.uniform4f(u.uAmount, s.intensity, s.fog, s.dust, s.streaks);
     gl.uniform4f(u.uShape, s.beamWidth, s.flare, s.spread, s.spill);
@@ -876,6 +749,10 @@ export function createLaserFlow(
       }
     }
     const s = read();
+    if (s.fps && last && now - last < 1000 / s.fps - 2) {
+      raf = requestAnimationFrame(frame);
+      return;
+    }
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
     last = now;
     const moving = !s.paused && !reduce;
@@ -884,56 +761,14 @@ export function createLaserFlow(
     if (introducing)
       state.introTime = Math.min(INTRO_END, state.introTime + dt);
 
-    const { pointer, lens } = state;
-    const active = s.mouseInteraction && pointer.inside && !reduce;
-    if (active && !lens.placed) {
-      lens.x = pointer.x;
-      lens.y = pointer.y;
-      lens.vx = 0;
-      lens.vy = 0;
-      lens.placed = true;
-    }
-    const ax = 120 * (pointer.x - lens.x) - 19 * lens.vx;
-    const ay = 120 * (pointer.y - lens.y) - 19 * lens.vy;
-    lens.vx += ax * dt;
-    lens.vy += ay * dt;
-    lens.x += lens.vx * dt;
-    lens.y += lens.vy * dt;
-    const goal = active ? 1 : 0;
-    lens.strength +=
-      (goal - lens.strength) *
-      (1 - Math.exp(-dt / (goal > lens.strength ? 0.3 : 0.55)));
-    if (lens.strength < 0.001 && !active) lens.placed = false;
-
     render();
-    const settling =
-      Math.abs(
-        state.lens.strength -
-          (s.mouseInteraction && state.pointer.inside ? 1 : 0),
-      ) > 0.002 || Math.hypot(state.lens.vx, state.lens.vy) > 0.5;
-    if (moving || introducing || settling) raf = requestAnimationFrame(frame);
+    if (moving || introducing) raf = requestAnimationFrame(frame);
     else last = 0;
   };
 
   const wake = () => {
     if (!raf && alive && visible && !document.hidden)
       raf = requestAnimationFrame(frame);
-  };
-
-  const onPointerMove = (event: PointerEvent) => {
-    const rect = container.getBoundingClientRect();
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
-    state.pointer.x = x;
-    state.pointer.y = y;
-    state.pointer.inside =
-      x >= 0 && y >= 0 && x <= rect.width && y <= rect.height;
-    wake();
-  };
-
-  const onPointerLeave = () => {
-    state.pointer.inside = false;
-    wake();
   };
 
   const onVisibility = () => {
@@ -951,8 +786,6 @@ export function createLaserFlow(
     }
   });
   intersection.observe(container);
-  window.addEventListener("pointermove", onPointerMove, { passive: true });
-  document.documentElement.addEventListener("pointerleave", onPointerLeave);
   document.addEventListener("visibilitychange", onVisibility);
 
   const release = () => {
@@ -970,13 +803,7 @@ export function createLaserFlow(
     cancelAnimationFrame(raf);
     resizeObserver.disconnect();
     intersection.disconnect();
-    window.removeEventListener("pointermove", onPointerMove);
-    document.documentElement.removeEventListener(
-      "pointerleave",
-      onPointerLeave,
-    );
     document.removeEventListener("visibilitychange", onVisibility);
-    gl.deleteTexture(revealTexture);
     gl.deleteBuffer(buffer);
     gl.deleteVertexArray(vao);
     release();
