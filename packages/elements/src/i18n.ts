@@ -1,4 +1,5 @@
 import { decodeClaimsUnverified, LIMITS } from "@parrot/protocol";
+import type { CategoryId } from "./emoji/data";
 
 export type Lang = "en" | "pt-BR";
 
@@ -18,6 +19,13 @@ export type Strings = {
   presence: string;
   online: (n: number) => string;
   unreadLabel: (n: number) => string;
+  /** The emoji button and the picker's dialog label. */
+  emoji: string;
+  emojiSearch: string;
+  emojiRecent: string;
+  emojiCategories: Record<CategoryId, string>;
+  /** Announced as the search filters; 0 is "no results". */
+  emojiResults: (n: number) => string;
 };
 
 export const STRINGS: Record<Lang, Strings> = {
@@ -37,6 +45,20 @@ export const STRINGS: Record<Lang, Strings> = {
     presence: "People online",
     online: (n) => `${n} online`,
     unreadLabel: (n) => `${n} unread messages`,
+    emoji: "Emoji",
+    emojiSearch: "Search emoji",
+    emojiRecent: "Recent",
+    emojiCategories: {
+      smileys: "Smileys",
+      people: "People",
+      animals: "Animals and nature",
+      food: "Food and drink",
+      activities: "Activities",
+      objects: "Objects",
+      symbols: "Symbols",
+    },
+    emojiResults: (n) =>
+      n === 0 ? "No emoji found" : n === 1 ? "1 emoji" : `${n} emoji`,
   },
   "pt-BR": {
     placeholder: "Escreva uma mensagem…",
@@ -54,6 +76,20 @@ export const STRINGS: Record<Lang, Strings> = {
     presence: "Pessoas online",
     online: (n) => `${n} online`,
     unreadLabel: (n) => `${n} mensagens não lidas`,
+    emoji: "Emoji",
+    emojiSearch: "Buscar emoji",
+    emojiRecent: "Recentes",
+    emojiCategories: {
+      smileys: "Carinhas",
+      people: "Pessoas",
+      animals: "Animais e natureza",
+      food: "Comida e bebida",
+      activities: "Atividades",
+      objects: "Objetos",
+      symbols: "Símbolos",
+    },
+    emojiResults: (n) =>
+      n === 0 ? "Nenhum emoji encontrado" : n === 1 ? "1 emoji" : `${n} emojis`,
   },
 };
 

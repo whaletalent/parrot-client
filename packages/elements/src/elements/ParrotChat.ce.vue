@@ -15,6 +15,8 @@ const props = defineProps<{
   // Boolean first: "" and "open" cast to true; any other value stays a string.
   open?: boolean | string;
   server?: string;
+  /** "off" hides the emoji picker; anything else (or nothing) shows it. */
+  emoji?: string;
 }>();
 
 const host = useHost()!;
@@ -112,6 +114,7 @@ const room = computed(() =>
   props.token ? (decodeClaimsUnverified(props.token)?.room ?? null) : null,
 );
 const online = computed(() => state.status === "online");
+const emoji = computed(() => props.emoji !== "off");
 /** At most three faces in the header; the count says the rest. */
 const faces = computed(() => state.users.slice(0, 3));
 
@@ -159,7 +162,7 @@ function send(text: string): boolean {
         </div>
       </template>
     </MessageList>
-    <MessageComposer :t="t" :online="online" :send="send">
+    <MessageComposer :t="t" :online="online" :send="send" :emoji="emoji">
       <template #send-icon>
         <slot name="send-icon">
           <svg

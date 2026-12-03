@@ -9,6 +9,7 @@ exports[`contract > public surface v1 is unchanged 1`] = `
         "open",
         "lang",
         "server",
+        "emoji",
       ],
       "parts": [
         "header",
