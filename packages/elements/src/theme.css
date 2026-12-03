@@ -14,12 +14,14 @@
   --_font: var(--parrot-font);
   --_font-size: var(--parrot-font-size);
   --_text: var(--parrot-text, light-dark(#18221c, #eef1ec));
-  --_text-muted: var(--parrot-text-muted, light-dark(#6a786f, #9aa89e));
+  --_text-muted: var(--parrot-text-muted, light-dark(#657269, #9aa89e));
   --_surface: var(--parrot-surface, light-dark(#ffffff, #18211b));
   --_surface-raised: var(--parrot-surface-raised, light-dark(#f1f3f0, #243029));
   --_border: var(--parrot-border, light-dark(#e3e7e2, #2e3a32));
-  /* Parrot green. */
-  --_accent: var(--parrot-accent, light-dark(#15985d, #2fb574));
+  /* Parrot green, in the shade that carries text: white on it is 5.04:1
+     (the logo keeps the brighter #15985d: it carries no text). Every
+     default text pair here is at least 4.5:1 (WCAG AA). */
+  --_accent: var(--parrot-accent, light-dark(#117f4c, #2fb574));
   --_accent-text: var(--parrot-accent-text, light-dark(#ffffff, #0f1a13));
   --_own-bubble: var(--parrot-own-bubble, var(--_accent));
   --_other-bubble: var(--parrot-other-bubble, var(--_surface-raised));
@@ -27,7 +29,7 @@
   --_gap: var(--parrot-gap, 0.625rem);
   --_shadow: var(--parrot-shadow, 0 30px 60px -30px rgb(8 30 18 / 0.55));
   --_focus-ring: var(--parrot-focus-ring, 2px solid var(--_accent));
-  --_danger: var(--parrot-danger, #e4574a);
+  --_danger: var(--parrot-danger, light-dark(#c84c40, #e4574a));
   /* Not tokens: the unread colour and the online dot ("beak yellow", green). */
   --_beak: #f7e382;
   --_beak-text: #2a2410;

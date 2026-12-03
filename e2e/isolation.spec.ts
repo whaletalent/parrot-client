@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { newRoom, openHost, REACT_HOST, send, signToken } from "./support";
 
-/** The light-scheme default of --parrot-accent (#15985d, Parrot green). */
-const DEFAULT_ACCENT = "rgb(21, 152, 93)";
+/** The light-scheme default of --parrot-accent (#117f4c, Parrot green in its text-bearing shade). */
+const DEFAULT_ACCENT = "rgb(17, 127, 76)";
 
 /** Computed styles that a leaking `all: unset` would wipe; sizes are left out (rem follows the host). */
 const SHADOW_PROPS = [
