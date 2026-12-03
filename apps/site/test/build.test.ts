@@ -1,19 +1,20 @@
 import { describe, expect, it } from "vitest";
 import config from "../vite.config";
-import source from "../src/lib/laser-flow.ts?raw";
+import source from "../src/lib/light-beam.ts?raw";
 
 describe("site build", () => {
   it("is served under the repository's Pages path", () => {
     expect(config.base).toBe("/parrot-client/");
   });
 
-  it("keeps legal comments, so the LaserFlow chunk carries its licence", () => {
+  it("keeps legal comments, so bundled libraries carry their licences", () => {
     const output = config.build?.rolldownOptions?.output;
     expect(output && !Array.isArray(output) && output.comments).toMatchObject({
       legal: true,
     });
-    expect(source.startsWith("/*! @license")).toBe(true);
-    expect(source).toContain("Copyright (c) 2026 David Haz");
-    expect(source).toContain("Commons Clause");
+  });
+
+  it("ships the hero beam as our own code, under the repository's licence", () => {
+    expect(source).not.toMatch(/@license|Commons Clause|react ?bits/i);
   });
 });

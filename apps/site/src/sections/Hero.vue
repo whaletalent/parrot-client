@@ -4,8 +4,8 @@ import MockChat from "../components/MockChat.vue";
 import type { Line } from "../lib/conversation";
 
 // Its own chunk: only wide screens load it, and only after the page is idle.
-const LaserFlow = defineAsyncComponent(
-  () => import("../components/LaserFlow.vue"),
+const LightBeam = defineAsyncComponent(
+  () => import("../components/LightBeam.vue"),
 );
 
 const SCRIPT: readonly Line[] = [
@@ -27,23 +27,23 @@ const LINES = [
 ];
 
 const unread = ref(2);
-/** The window the laser lands on. */
+/** The window the light beam lands on. */
 const win = ref<HTMLElement | null>(null);
 const hero = ref<HTMLElement | null>(null);
 /** Where the beam falls, across the hero: just right of the window's middle,
  *  so it always lands on the window's top edge, whatever the layout. */
 const beamAt = ref(0.6);
 /**
- * The WebGL laser runs only where it is cheap to: a wide screen with a fine
+ * The WebGL light beam runs only where it is cheap to: a wide screen with a fine
  * pointer and motion allowed. It starts once the page has loaded and the
  * main thread is idle, so it never competes with the first paint. Everywhere
  * else (and until then) a CSS glow stands in, and it comes back if WebGL
  * turns out to be missing or the GPU drops the context.
  */
-const laserOn = ref(false);
-const laserFailed = ref(false);
+const beamOn = ref(false);
+const beamFailed = ref(false);
 let ro: ResizeObserver | undefined;
-function startLaserWhenIdle() {
+function startBeamWhenIdle() {
   const fits = matchMedia(
     "(min-width: 901px) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
   ).matches;
@@ -51,7 +51,7 @@ function startLaserWhenIdle() {
   const go = () => {
     const idle =
       window.requestIdleCallback ?? ((fn: () => void) => setTimeout(fn, 200));
-    idle(() => (laserOn.value = true), { timeout: 2500 });
+    idle(() => (beamOn.value = true), { timeout: 2500 });
   };
   if (document.readyState === "complete") go();
   else addEventListener("load", go, { once: true });
@@ -67,7 +67,7 @@ onMounted(() => {
   ro = new ResizeObserver(placeBeam);
   if (hero.value) ro.observe(hero.value);
   if (win.value) ro.observe(win.value);
-  startLaserWhenIdle();
+  startBeamWhenIdle();
 });
 onBeforeUnmount(() => ro?.disconnect());
 const count = ref<HTMLElement | null>(null);
@@ -84,23 +84,17 @@ function onUnread(n: number) {
 <template>
   <section id="top" ref="hero" class="band hero" aria-labelledby="hero-title">
     <!-- The light falls from the top of the hero onto the demo window. -->
-    <LaserFlow
-      v-if="laserOn && !laserFailed"
-      class="laser"
+    <LightBeam
+      v-if="beamOn && !beamFailed"
+      class="beam"
       aria-hidden="true"
       :surface="win"
       color="#15985d"
       :beam-position="beamAt"
-      :intensity="2.2"
-      :flare="1.8"
-      :spread="1.8"
-      :spill="1.3"
       :fog="0.55"
-      :dust="1.6"
       :dpr="0.35"
       :fps="30"
-      :dots="0"
-      @unavailable="laserFailed = true"
+      @unavailable="beamFailed = true"
     />
     <div class="wrap">
       <div>
@@ -141,7 +135,7 @@ function onUnread(n: number) {
         </div>
       </div>
       <div class="field" aria-hidden="true">
-        <div v-if="!laserOn || laserFailed" class="glow"></div>
+        <div v-if="!beamOn || beamFailed" class="glow"></div>
         <div ref="win" class="win">
           <div class="bar">
             <i></i><i></i><i></i><span class="label">your-game.app</span>
@@ -172,7 +166,7 @@ function onUnread(n: number) {
 </template>
 
 <style scoped>
-/* The one dark section: the darkest ground of the palette, so the laser
+/* The one dark section: the darkest ground of the palette, so the light beam
    reads at its native strength. It slides up under the sticky nav (88px:
    14px + a 60px pill + 14px) and ends in rounded corners on the light page. */
 .hero {
@@ -187,9 +181,9 @@ function onUnread(n: number) {
   position: relative;
   isolation: isolate;
 }
-/* `.hero .laser`: outranks the component's own `position: relative`, whose
+/* `.hero .beam`: outranks the component's own `position: relative`, whose
    lazy chunk's CSS lands after this. */
-.hero .laser {
+.hero .beam {
   position: absolute;
   inset: 0;
   z-index: -1;
@@ -252,13 +246,13 @@ function onUnread(n: number) {
   color: var(--muted);
 }
 
-/* The laser falls onto a dark app window; the badge and the presence
+/* The light falls onto a dark app window; the badge and the presence
    chips float loose around it, like widgets placed elsewhere on a page. */
 .field {
   position: relative;
   height: clamp(540px, 62vw, 660px);
 }
-/* The stand-in for the laser: a beam and its splash on the window's top
+/* The stand-in for the light beam: a beam and its splash on the window's top
    edge, in CSS. Out of the flow, so it shifts nothing. */
 .glow {
   position: absolute;

@@ -18,7 +18,7 @@ export default defineConfig({
     // dark hero (`color-scheme: dark` on one section) would stay light.
     cssTarget: ["chrome123", "edge123", "firefox120", "safari17.5"],
     // Keep legal comments (`/*! … */`, `@license`): Vite drops them when it
-    // minifies, and the LaserFlow chunk must carry React Bits' licence.
+    // minifies, and bundled libraries (Vue) ship their licence banners.
     rolldownOptions: { output: { comments: { legal: true } } },
   },
   test: { environment: "happy-dom" },
