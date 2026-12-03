@@ -8,7 +8,7 @@ A realtime chat you embed in any page as web components, loaded at runtime from 
 
 **▶ Live: https://whaletalent.github.io/parrot/**
 
-![The Parrot playground: theme presets and token controls on the left, a live chat room on the right](docs/screenshot.png)
+![The Parrot playground: a live chat room in the default design on the left, with presence and the unread badge above it; mode, accent and radius controls and the CSS to copy on the right](docs/screenshot.png)
 
 ## What it is
 
