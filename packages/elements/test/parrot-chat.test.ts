@@ -325,6 +325,37 @@ describe("<parrot-chat>", () => {
     expect($(el, "[part~=message-own]")!.textContent).toContain("line one");
   });
 
+  it("keeps each message's element through the echo and a reconnect", async () => {
+    const el = await online();
+    const before = msg(bob, "before");
+    FakeWs.last().receive({ type: "message", message: before });
+    await flush();
+    h.rt!.send("mine");
+    const clientId = FakeWs.last().frames().at(-1)!.clientId as string;
+    await flush();
+    const items = () => $$(el, "[part~=message]");
+    const [first, own] = items();
+    FakeWs.last().receive({
+      type: "message",
+      message: msg(ana, "mine", clientId),
+    });
+    await flush();
+    // Same nodes: the echo is not remounted, so it does not animate in again.
+    expect(items()[0]).toBe(first);
+    expect(items()[1]).toBe(own);
+
+    FakeWs.last().fail();
+    await new Promise((r) => setTimeout(r, 700)); // first backoff: 500 ms ±20 %
+    FakeWs.last().open();
+    const stored = { ...h.rt!.state.messages[1]!, clientId: undefined };
+    delete stored.key;
+    FakeWs.last().receive(welcome([before, stored]));
+    await flush();
+    expect(items()).toHaveLength(2);
+    expect(items()[0]).toBe(first);
+    expect(items()[1]).toBe(own);
+  });
+
   it("shows a counter past 450 characters and a too-long notice", async () => {
     const el = await online();
     await type(el, "a".repeat(450));

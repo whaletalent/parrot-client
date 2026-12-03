@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from "vue";
-import type { ViewMessage } from "../runtime/runtime";
+import { keyOf, type ViewMessage } from "../runtime/runtime";
 
 const props = defineProps<{
   messages: ViewMessage[];
@@ -45,7 +45,7 @@ const time = (ts: number) =>
     <TransitionGroup v-else tag="ol" name="enter">
       <li
         v-for="m in messages"
-        :key="m.clientId ?? m.id"
+        :key="keyOf(m)"
         :part="m.user.id === youId ? 'message message-own' : 'message'"
         :class="{
           own: m.user.id === youId,

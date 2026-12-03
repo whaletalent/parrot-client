@@ -4,8 +4,20 @@ import { reactive } from "vue";
 export type Status =
   "idle" | "connecting" | "online" | "offline" | "unavailable" | "needs-token";
 
-/** A message as shown: server messages, plus local optimistic ones in flight or failed. */
-export type ViewMessage = ChatMessage & { pending?: true; failed?: true };
+/**
+ * A message as shown: server messages, plus local optimistic ones in flight or
+ * failed. `key` is the list key once it differs from `id`: an own message keeps
+ * the key of its optimistic copy (`local:<clientId>`) after the echo and after
+ * a reconnect, so it is never remounted (and never animates in twice).
+ */
+export type ViewMessage = ChatMessage & {
+  pending?: true;
+  failed?: true;
+  key?: string;
+};
+
+/** The list key: stable for a message's whole life, unique in the list. */
+export const keyOf = (m: ViewMessage): string => m.key ?? m.id;
 
 export type ParrotState = {
   status: Status;
@@ -52,10 +64,14 @@ export function applyMessage(state: ParrotState, message: ChatMessage): void {
   if (state.messages.some((m) => !isLocal(m) && m.id === message.id)) return;
   const i = message.clientId
     ? state.messages.findIndex(
-        (m) => m.pending === true && m.clientId === message.clientId,
+        (m) =>
+          m.pending === true &&
+          m.clientId === message.clientId &&
+          m.user.id === message.user.id,
       )
     : -1;
-  if (i >= 0) state.messages.splice(i, 1, message);
+  if (i >= 0)
+    state.messages.splice(i, 1, { ...message, key: keyOf(state.messages[i]!) });
   else state.messages.push(message);
 }
 
@@ -68,8 +84,18 @@ export function failOldestPending(state: ParrotState): void {
   state.messages.splice(i, 1, { ...rest, failed: true });
 }
 
-/** After a (re)welcome: history wins; local messages not echoed become failed. */
+/**
+ * After a (re)welcome: history wins; local messages not echoed become failed.
+ * Messages already on screen keep their key, so a reconnect remounts nothing.
+ */
 export function mergeHistory(state: ParrotState, history: ChatMessage[]): void {
+  const keys = new Map<string, string>();
+  for (const m of state.messages)
+    if (!isLocal(m) && m.key !== undefined) keys.set(m.id, m.key);
+  // An own message still pending whose echo is in the history.
+  for (const m of state.messages)
+    if (m.pending === true && m.clientId)
+      keys.set(`client:${m.clientId}`, m.id);
   const echoed = new Set(history.map((m) => m.clientId).filter(Boolean));
   const local = state.messages
     .filter((m) => isLocal(m) && !(m.clientId && echoed.has(m.clientId)))
@@ -78,5 +104,17 @@ export function mergeHistory(state: ParrotState, history: ChatMessage[]): void {
       void _pending;
       return { ...rest, failed: true as const };
     });
-  state.messages = [...history, ...local];
+  // Each key is handed out once, so even a replayed clientId cannot
+  // produce two items with the same key.
+  const take = (k: string) => {
+    const key = keys.get(k);
+    keys.delete(k);
+    return key;
+  };
+  const kept = history.map((m) => {
+    const key =
+      take(m.id) ?? (m.clientId ? take(`client:${m.clientId}`) : undefined);
+    return key === undefined ? m : { ...m, key };
+  });
+  state.messages = [...kept, ...local];
 }

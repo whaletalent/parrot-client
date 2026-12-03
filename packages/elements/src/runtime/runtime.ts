@@ -19,6 +19,7 @@ import {
 
 export { backoffDelay } from "./socket";
 export type { WsCtor, WsLike } from "./socket";
+export { keyOf } from "./state";
 export type { ParrotState, Status, ViewMessage } from "./state";
 
 export type RuntimeEvent =

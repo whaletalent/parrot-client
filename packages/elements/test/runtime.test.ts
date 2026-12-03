@@ -6,6 +6,7 @@ import {
   createRuntime,
   defaultServerUrl,
   getRuntime,
+  keyOf,
   randomId,
   type Runtime,
   type RuntimeDeps,
@@ -224,7 +225,8 @@ describe("runtime", () => {
     });
     const echo = msg(ana, "hi", clientId);
     last().receive({ type: "message", message: echo });
-    expect(rt.state.messages).toEqual([echo]);
+    // The echo keeps the optimistic copy's key, so the list does not remount it.
+    expect(rt.state.messages).toEqual([{ ...echo, key: `local:${clientId}` }]);
 
     rt.send("again");
     last().receive({ type: "error", code: "rate_limited", message: "slow" });
@@ -234,6 +236,44 @@ describe("runtime", () => {
     });
     expect(rt.state.messages[1]!.pending).toBeUndefined();
     expect(rt.state.error).toBe("rate_limited");
+  });
+});
+
+describe("message keys", () => {
+  const keys = () => rt.state.messages.map(keyOf);
+
+  it("stay the same through the echo and a reconnect", async () => {
+    await online();
+    const before = msg(bob, "before");
+    last().receive({ type: "message", message: before });
+    rt.send("mine");
+    const clientId = last().frames().at(-1)!.clientId as string;
+    const echo = msg(ana, "mine", clientId);
+    last().receive({ type: "message", message: echo });
+    expect(keys()).toEqual([before.id, `local:${clientId}`]);
+
+    // The history after a reconnect drops clientId; the keys survive anyway.
+    const { clientId: _dropped, ...stored } = echo;
+    void _dropped;
+    last().fail();
+    vi.advanceTimersByTime(60_000);
+    last().open();
+    const later = msg(bob, "while away");
+    last().receive(welcome([before, stored, later]));
+    expect(keys()).toEqual([before.id, `local:${clientId}`, later.id]);
+  });
+
+  it("are unique even when another user replays a clientId", async () => {
+    await online();
+    rt.send("mine");
+    const clientId = last().frames().at(-1)!.clientId as string;
+    // Bob copies our clientId on every message he sends.
+    for (const text of ["a", "b"])
+      last().receive({ type: "message", message: msg(bob, text, clientId) });
+    last().receive({ type: "message", message: msg(ana, "mine", clientId) });
+    expect(rt.state.messages.map((m) => m.text)).toEqual(["mine", "a", "b"]);
+    expect(rt.state.messages[0]!.pending).toBeUndefined();
+    expect(new Set(keys()).size).toBe(3);
   });
 });
 
