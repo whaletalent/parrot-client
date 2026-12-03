@@ -2,10 +2,12 @@
 import type { ErrorCode } from "@parrot/protocol";
 import { computed, onMounted, onUnmounted, ref, useHost, watch } from "vue";
 import { CHAT_ONLY_FORWARDED, emitParrot, FORWARDED } from "../dom-events";
+import { decodeClaimsUnverified } from "@parrot/protocol";
 import { resolveLang, STRINGS } from "../i18n";
 import { getRuntime, snapshot } from "../runtime/runtime";
 import MessageComposer from "./MessageComposer.ce.vue";
 import MessageList from "./MessageList.ce.vue";
+import { LOGO } from "./logo";
 
 const props = defineProps<{
   token?: string;
@@ -104,6 +106,15 @@ const banner = computed(() => {
   return null;
 });
 
+/** The room named in this element's own token (none when it attaches without one). */
+const room = computed(() =>
+  props.token ? (decodeClaimsUnverified(props.token)?.room ?? null) : null,
+);
+const online = computed(() => state.status === "online");
+/** At most three faces in the header; the count says the rest. */
+const faces = computed(() => state.users.slice(0, 3));
+const initials = (nick: string) => nick.trim().slice(0, 2).toUpperCase();
+
 function send(text: string): boolean {
   const result = rt.send(text);
   if (result.ok) notice.value = null;
@@ -114,7 +125,25 @@ function send(text: string): boolean {
 
 <template>
   <section class="chat" :lang="lang">
-    <header part="header"><slot name="header" /></header>
+    <header part="header">
+      <slot name="header">
+        <div class="head">
+          <span v-if="room" class="room">{{ room }}</span>
+          <span v-if="online" class="status">
+            {{ t.online(state.users.length) }}
+          </span>
+          <span v-if="online && faces.length" class="faces" aria-hidden="true">
+            <span
+              v-for="u in faces"
+              :key="u.id"
+              class="face"
+              :style="{ background: u.color }"
+              >{{ initials(u.nick) }}</span
+            >
+          </span>
+        </div>
+      </slot>
+    </header>
     <p v-if="banner" part="banner" class="banner" role="status">
       {{ banner }}
     </p>
@@ -130,12 +159,34 @@ function send(text: string): boolean {
         </div>
       </template>
     </MessageList>
-    <MessageComposer :t="t" :online="state.status === 'online'" :send="send">
+    <MessageComposer :t="t" :online="online" :send="send">
       <template #send-icon>
-        <slot name="send-icon">{{ t.send }}</slot>
+        <slot name="send-icon">
+          <svg
+            class="send-icon"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+        </slot>
       </template>
     </MessageComposer>
-    <small part="powered-by" class="powered-by">{{ t.poweredBy }}</small>
+    <small part="powered-by" class="powered-by">
+      <svg class="logo" :viewBox="LOGO.viewBox" aria-hidden="true">
+        <ellipse v-bind="LOGO.head" fill="#2f4858" />
+        <path :d="LOGO.body" fill="#15985d" />
+        <path :d="LOGO.wing" fill="#f7e382" />
+      </svg>
+      {{ t.poweredBy }}
+    </small>
   </section>
 </template>
 
@@ -149,16 +200,69 @@ function send(text: string): boolean {
   box-sizing: border-box;
   font-family: var(--_font);
   font-size: var(--_font-size);
+  line-height: 1.45;
   color: var(--_text);
   background: var(--_surface);
-  border: 1px solid var(--_border);
-  border-radius: var(--_radius);
-  box-shadow: var(--_shadow);
+  border-radius: calc(var(--_radius) + 6px);
+  box-shadow:
+    0 0 0 1px var(--_border),
+    var(--_shadow);
   overflow: hidden;
+}
+[part="header"] {
+  border-bottom: 1px solid var(--_border);
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 24px;
+  padding: 14px 16px;
+}
+.room {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.87em;
+  color: var(--_text-muted);
+  white-space: nowrap;
+}
+.status::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--_online);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--_online) 20%, transparent);
+}
+.faces {
+  display: flex;
+  margin-inline-start: auto;
+}
+.face {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 0 0 2px var(--_surface);
+}
+.face + .face {
+  margin-inline-start: -7px;
 }
 .banner {
   margin: 0;
-  padding: calc(var(--_gap) / 2) var(--_gap);
+  padding: calc(var(--_gap) / 2) 16px;
   font-size: 0.85em;
   color: var(--_text-muted);
   background: var(--_surface-raised);
@@ -170,9 +274,17 @@ function send(text: string): boolean {
   color: var(--_text-muted);
 }
 .powered-by {
-  padding: 0 var(--_gap) calc(var(--_gap) / 2);
-  font-size: 0.7em;
-  text-align: end;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 0 10px;
+  font-size: 0.77em;
   color: var(--_text-muted);
+}
+.logo {
+  width: 11px;
+  height: 13px;
+  flex: none;
 }
 </style>

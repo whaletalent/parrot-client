@@ -2,9 +2,10 @@
  * Theme tokens. The public `--parrot-*` tokens are never declared here, so a
  * host can set them on the element or on any ancestor and they inherit in:
  *   :root { --parrot-accent: rebeccapurple; }
- * Each token is read once, below, into an internal `--_*` variable with a
- * neutral default; component styles use only the internal variables.
- * `light-dark()` follows the colour scheme the host page sets.
+ * Each token is read once, below, into an internal `--_*` variable with the
+ * default Parrot look; component styles use only the internal variables.
+ * `light-dark()` follows the colour scheme the host page sets (light when the
+ * page sets none); nothing here forces a `color-scheme`.
  *
  * Font and font size have no fallback on purpose: an unset token leaves the
  * internal variable invalid, and the property then inherits from the host.
@@ -12,33 +13,26 @@
 :host {
   --_font: var(--parrot-font);
   --_font-size: var(--parrot-font-size);
-  --_text: var(--parrot-text, currentColor);
-  --_text-muted: var(
-    --parrot-text-muted,
-    color-mix(in srgb, currentColor 60%, transparent)
-  );
-  --_surface: var(--parrot-surface, transparent);
-  --_surface-raised: var(
-    --parrot-surface-raised,
-    color-mix(in srgb, currentColor 6%, transparent)
-  );
-  --_border: var(
-    --parrot-border,
-    color-mix(in srgb, currentColor 15%, transparent)
-  );
-  /* The one non-inherited default: a deliberately generic blue. */
-  --_accent: var(--parrot-accent, light-dark(#2563eb, #60a5fa));
-  --_accent-text: var(--parrot-accent-text, light-dark(#ffffff, #0b1120));
-  --_own-bubble: var(
-    --parrot-own-bubble,
-    color-mix(in srgb, var(--_accent) 14%, transparent)
-  );
+  --_text: var(--parrot-text, light-dark(#18221c, #eef1ec));
+  --_text-muted: var(--parrot-text-muted, light-dark(#6a786f, #9aa89e));
+  --_surface: var(--parrot-surface, light-dark(#ffffff, #18211b));
+  --_surface-raised: var(--parrot-surface-raised, light-dark(#f1f3f0, #243029));
+  --_border: var(--parrot-border, light-dark(#e3e7e2, #2e3a32));
+  /* Parrot green. */
+  --_accent: var(--parrot-accent, light-dark(#15985d, #2fb574));
+  --_accent-text: var(--parrot-accent-text, light-dark(#ffffff, #0f1a13));
+  --_own-bubble: var(--parrot-own-bubble, var(--_accent));
   --_other-bubble: var(--parrot-other-bubble, var(--_surface-raised));
-  --_radius: var(--parrot-radius, 0.5rem);
-  --_gap: var(--parrot-gap, 0.5rem);
-  --_shadow: var(--parrot-shadow, none);
+  --_radius: var(--parrot-radius, 16px);
+  --_gap: var(--parrot-gap, 0.625rem);
+  --_shadow: var(--parrot-shadow, 0 30px 60px -30px rgb(8 30 18 / 0.55));
   --_focus-ring: var(--parrot-focus-ring, 2px solid var(--_accent));
-  --_danger: var(--parrot-danger, light-dark(#dc2626, #f87171));
+  --_danger: var(--parrot-danger, #e4574a);
+  /* Not tokens: the unread colour and the online dot ("beak yellow", green). */
+  --_beak: #f7e382;
+  --_beak-text: #2a2410;
+  --_online: #2fb574;
+  --_ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
   display: block;
 }

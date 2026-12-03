@@ -61,22 +61,29 @@ function onKeydown(e: KeyboardEvent) {
 .composer {
   display: flex;
   align-items: flex-end;
-  gap: var(--_gap);
-  padding: var(--_gap);
+  gap: 8px;
+  padding: 12px;
   border-top: 1px solid var(--_border);
 }
 textarea {
   flex: 1 1 auto;
   min-width: 0;
+  box-sizing: border-box;
+  min-height: 44px;
   resize: none;
   font: inherit;
+  line-height: 1.45;
   color: var(--_text);
   background: var(--_surface-raised);
   border: 1px solid var(--_border);
-  border-radius: var(--_radius);
-  padding: calc(var(--_gap) * 0.75) var(--_gap);
+  /* A pill on one line, a rounded box once it grows. */
+  border-radius: 22px;
+  padding: 10px 16px;
   field-sizing: content;
   max-height: 8lh;
+}
+textarea::placeholder {
+  color: var(--_text-muted);
 }
 .counter {
   align-self: center;
@@ -87,13 +94,26 @@ textarea {
   color: var(--_danger);
 }
 button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   font: inherit;
   cursor: pointer;
   color: var(--_accent-text);
   background: var(--_accent);
   border: 0;
-  border-radius: var(--_radius);
-  padding: calc(var(--_gap) * 0.75) calc(var(--_gap) * 1.5);
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  button {
+    transition: transform 160ms var(--_ease-out);
+  }
+  button:active:not(:disabled) {
+    transform: scale(0.92);
+  }
 }
 button:disabled {
   cursor: not-allowed;

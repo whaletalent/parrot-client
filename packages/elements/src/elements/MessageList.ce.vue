@@ -41,10 +41,11 @@ const time = (ts: number) =>
     :aria-label="label"
   >
     <slot v-if="messages.length === 0" name="empty" />
-    <ol v-else>
+    <!-- Only messages that arrive after the list renders animate in. -->
+    <TransitionGroup v-else tag="ol" name="enter">
       <li
         v-for="m in messages"
-        :key="m.id"
+        :key="m.clientId ?? m.id"
         :part="m.user.id === youId ? 'message message-own' : 'message'"
         :class="{
           own: m.user.id === youId,
@@ -54,11 +55,10 @@ const time = (ts: number) =>
       >
         <span class="meta">
           <span
-            class="avatar"
-            aria-hidden="true"
-            :style="{ background: m.user.color }"
-          />
-          <span part="author" class="author" :style="{ color: m.user.color }">
+            part="author"
+            class="author"
+            :style="m.user.id === youId ? undefined : { color: m.user.color }"
+          >
             {{ m.user.nick }}
           </span>
           <time part="time" :datetime="new Date(m.ts).toISOString()">
@@ -67,7 +67,7 @@ const time = (ts: number) =>
         </span>
         <span part="text" class="text">{{ m.text }}</span>
       </li>
-    </ol>
+    </TransitionGroup>
   </div>
 </template>
 
@@ -76,7 +76,7 @@ const time = (ts: number) =>
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--_gap);
+  padding: 16px;
 }
 @media (prefers-reduced-motion: no-preference) {
   .messages {
@@ -92,43 +92,60 @@ ol {
   gap: var(--_gap);
 }
 li {
-  max-width: 85%;
+  max-width: 82%;
   align-self: flex-start;
   display: flex;
   flex-direction: column;
-  gap: calc(var(--_gap) / 2);
-  padding: calc(var(--_gap) * 0.75) var(--_gap);
-  border-radius: var(--_radius);
-  background: var(--_other-bubble);
+  align-items: flex-start;
 }
 li.own {
   align-self: flex-end;
-  background: var(--_own-bubble);
+  align-items: flex-end;
 }
 li.pending {
   opacity: 0.6;
 }
-li.failed {
-  outline: 1px solid var(--_danger);
-}
 .meta {
   display: flex;
-  align-items: center;
-  gap: calc(var(--_gap) / 2);
-  font-size: 0.85em;
-  color: var(--_text-muted);
-}
-.avatar {
-  width: 0.5em;
-  height: 0.5em;
-  border-radius: 50%;
-  flex: none;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0 4px 4px;
+  font-size: 0.83em;
 }
 .author {
   font-weight: 600;
 }
+time {
+  color: var(--_text-muted);
+}
 .text {
+  padding: 9px 13px;
+  color: var(--_text);
+  background: var(--_other-bubble);
+  border-radius: var(--_radius) var(--_radius) var(--_radius)
+    calc(var(--_radius) * 0.35);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+.own .text {
+  color: var(--_accent-text);
+  background: var(--_own-bubble);
+  border-radius: var(--_radius) var(--_radius) calc(var(--_radius) * 0.35)
+    var(--_radius);
+}
+.failed .text {
+  outline: 1px solid var(--_danger);
+  outline-offset: 1px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .enter-enter-active {
+    transition:
+      opacity 460ms var(--_ease-out),
+      transform 460ms var(--_ease-out);
+  }
+  .enter-enter-from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
 }
 </style>

@@ -215,16 +215,52 @@ describe("<parrot-chat>", () => {
     expect(own[0]!.getAttribute("part")).toBe("message message-own");
   });
 
-  it("colours only the author and avatar with the user's colour", async () => {
+  it("colours only the author with the user's colour", async () => {
     const el = await online();
     FakeWs.last().receive({ type: "message", message: msg(bob, "hi") });
     await flush();
-    const styled = $$(el, "[style]");
+    const styled = $$(el, "[part=messages] [style]");
     expect(styled.length).toBeGreaterThan(0);
-    for (const node of styled)
+    for (const node of styled) {
       expect(node.getAttribute("style")).toContain(bob.color);
+      expect(node.getAttribute("part")).toBe("author");
+    }
     const message = $(el, "[part~=message]") as HTMLElement;
     expect(message.getAttribute("style")).toBeNull();
+  });
+
+  it("shows the room, the online count and faces in the default header", async () => {
+    const el = await online();
+    const header = $(el, "[part=header]")!;
+    expect(header.querySelector(".room")!.textContent).toBe("lobby");
+    expect(header.textContent).toContain("2 online");
+    const faces = [...header.querySelectorAll(".face")].map((f) =>
+      f.textContent!.trim(),
+    );
+    expect(faces).toEqual(["AN", "BO"]);
+  });
+
+  it("keeps every motion behind prefers-reduced-motion: no-preference", async () => {
+    const el = await mount();
+    const css = $$(el, "style")
+      .map((s) => s.textContent)
+      .join("\n");
+    const outside = css.replace(
+      /@media\s*\(prefers-reduced-motion:\s*no-preference\)\s*{(?:[^{}]*{[^}]*})*[^{}]*}/g,
+      "",
+    );
+    expect(css).toMatch(/translateY\(10px\) scale\(0?\.97\)/);
+    expect(css).toMatch(/scale\(0?\.92\)/);
+    expect(outside).not.toMatch(/transition|animation|transform/);
+  });
+
+  it("draws an arrow send icon and the logo in powered-by by default", async () => {
+    const el = await online();
+    expect(sendButton(el).querySelector("svg")).not.toBeNull();
+    expect(sendButton(el).getAttribute("aria-label")).toBe("Send");
+    const powered = $(el, "[part=powered-by]")!;
+    expect(powered.querySelector("svg")).not.toBeNull();
+    expect(powered.textContent!.trim()).toBe("powered by Parrot");
   });
 
   it("resolves lang from attribute, then token, then document", async () => {
@@ -339,7 +375,7 @@ describe("<parrot-chat>", () => {
       const css = $$(el, "style")
         .map((s) => s.textContent)
         .join("\n");
-      expect(css).toMatch(/--_radius:\s*var\(--parrot-radius,\s*0\.5rem\)/); // theme.css
+      expect(css).toMatch(/--_radius:\s*var\(--parrot-radius,\s*16px\)/); // theme.css
       expect(css).toMatch(/border-radius:\s*var\(--_radius\)/);
     } finally {
       hostile.remove();

@@ -12,6 +12,8 @@ const props = defineProps<{
 const { state, lang } = useFragment(props);
 const avatars = computed(() => props.layout === "avatars");
 const t = computed(() => STRINGS[lang.value]);
+// Drawn by CSS (`attr()`), so the item's text stays just the nick.
+const initials = (nick: string) => nick.trim().slice(0, 2).toUpperCase();
 </script>
 
 <template>
@@ -27,8 +29,12 @@ const t = computed(() => STRINGS[lang.value]);
       part="presence-item"
       :title="u.nick"
     >
-      <span class="dot" :style="{ background: u.color }"></span>
-      <template v-if="avatars">{{ u.nick.slice(0, 1).toUpperCase() }}</template>
+      <span
+        class="dot"
+        :data-initials="initials(u.nick)"
+        :style="{ background: u.color }"
+      ></span>
+      <template v-if="avatars">{{ initials(u.nick) }}</template>
       <template v-else>{{ u.nick }}</template>
     </li>
   </ul>
@@ -48,34 +54,56 @@ const t = computed(() => STRINGS[lang.value]);
   font-size: var(--_font-size);
   color: var(--_text);
 }
-.presence.avatars {
-  flex-direction: row;
-  flex-wrap: wrap;
-}
 li {
   display: flex;
   align-items: center;
-  gap: calc(var(--_gap) / 2);
+  gap: 8px;
+}
+/* Each person is a circle of their colour with their initials. */
+.dot {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: #fff;
+  box-shadow: 0 0 0 2px var(--_surface);
+}
+.dot::before {
+  content: attr(data-initials);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+/* Avatars: overlapping circles, the initial painted over its circle. */
+.presence.avatars {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0;
 }
 .avatars li {
   position: relative;
+  isolation: isolate;
   justify-content: center;
-  width: 2em;
-  height: 2em;
-  background: var(--_surface-raised);
-  border: 1px solid var(--_border);
-  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
 }
-.dot {
-  width: 0.6em;
-  height: 0.6em;
-  flex: none;
-  border-radius: 50%;
+.avatars li + li {
+  margin-inline-start: -7px;
 }
 .avatars .dot {
   position: absolute;
-  inset-block-end: 0;
-  inset-inline-end: 0;
-  border: 1px solid var(--_surface-raised);
+  inset: 0;
+  z-index: -1;
+  width: auto;
+  height: auto;
+}
+.avatars .dot::before {
+  content: none;
 }
 </style>

@@ -133,7 +133,7 @@ describe("<parrot-presence>", () => {
     });
     await goOnline();
     expect($(el, ".presence")!.classList.contains("avatars")).toBe(true);
-    expect($$(el, "[part~=presence-item]")[0]!.textContent!.trim()).toBe("A");
+    expect($$(el, "[part~=presence-item]")[0]!.textContent!.trim()).toBe("AN");
     FakeWs.last().receive({ type: "left", userId: "u2" });
     await flush();
     expect($$(el, "[part~=presence-item]")).toHaveLength(1);

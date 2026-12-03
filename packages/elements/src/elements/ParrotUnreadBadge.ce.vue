@@ -40,15 +40,18 @@ const aria = computed(() => STRINGS[lang.value].unreadLabel(state.unread));
 }
 .badge {
   display: inline-block;
-  min-width: 1.5em;
+  min-width: 24px;
+  height: 24px;
   box-sizing: border-box;
-  padding: 0 0.45em;
+  padding: 0 7px;
   font-family: var(--_font);
-  font-size: var(--_font-size, 0.75em);
-  line-height: 1.5em;
+  font-size: var(--_font-size, 13px);
+  font-weight: 700;
+  line-height: 24px;
   text-align: center;
-  color: var(--_accent-text);
-  background: var(--_accent);
+  /* Unread is beak yellow, whatever the accent: ::part(badge) restyles it. */
+  color: var(--_beak-text);
+  background: var(--_beak);
   border-radius: 999px;
 }
 .badge[hidden] {

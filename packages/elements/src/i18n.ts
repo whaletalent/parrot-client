@@ -16,6 +16,7 @@ export type Strings = {
   tooLong: string;
   log: string;
   presence: string;
+  online: (n: number) => string;
   unreadLabel: (n: number) => string;
 };
 
@@ -34,6 +35,7 @@ export const STRINGS: Record<Lang, Strings> = {
     tooLong: `Message too long (max ${LIMITS.messageMax} characters).`,
     log: "Chat messages",
     presence: "People online",
+    online: (n) => `${n} online`,
     unreadLabel: (n) => `${n} unread messages`,
   },
   "pt-BR": {
@@ -50,6 +52,7 @@ export const STRINGS: Record<Lang, Strings> = {
     tooLong: `Mensagem longa demais (máx. ${LIMITS.messageMax} caracteres).`,
     log: "Mensagens do chat",
     presence: "Pessoas online",
+    online: (n) => `${n} online`,
     unreadLabel: (n) => `${n} mensagens não lidas`,
   },
 };
