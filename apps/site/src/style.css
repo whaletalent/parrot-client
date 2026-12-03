@@ -5,6 +5,9 @@
  *
  * Colour: mist ground, parrot green leads, forest supports, beak yellow for
  * unread, coral only for danger. Type: Funnel Display + Funnel Sans.
+ * Green comes in two shades: #15985d for decoration (icons, the laser, the
+ * logo, rules, dots), and the darker #117f4c wherever it meets text, as a
+ * fill under white text (5.04:1) or as text on the mist ground (4.54:1).
  */
 /* Fonts: Funnel Display and Funnel Sans, SIL Open Font License
  * 1.1, from Google Fonts. Self-hosted: one variable latin file each.
@@ -56,6 +59,9 @@
   color-scheme: light;
   --green: #15985d;
   --green-2: light-dark(#15985d, #2fb574);
+  /* Green that carries text (AA): fills under white text, green text. */
+  --green-ink: #117f4c;
+  --green-text: light-dark(#117f4c, #2fb574);
   --yellow: #f7e382;
   --yellow-ink: #2a2410;
   --forest: #34463b;
@@ -68,6 +74,11 @@
   --line: light-dark(#dfe3de, #2b372f);
   --code-bg: #17201a;
   --code-ink: #dfe8e1;
+  /* Focus ring: ink on light grounds, beak yellow on dark ones (≥ 3:1 on
+     each); bands with their own ground set it (Design, Close). */
+  --focus: light-dark(#18221c, #f7e382);
+  /* The sticky nav's height: anchor jumps land below it. */
+  --nav-h: 88px;
   --font-display: "Funnel Display", "Funnel Display Fallback", sans-serif;
   --font-sans: "Funnel Sans", "Funnel Sans Fallback", sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
@@ -123,7 +134,7 @@ a {
   color: inherit;
 }
 :focus-visible {
-  outline: 3px solid var(--yellow);
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
   border-radius: 8px;
 }
@@ -163,7 +174,7 @@ main > section:not(#top, #how) {
 /* Section heads */
 .kicker {
   font-weight: 600;
-  color: var(--green-2);
+  color: var(--green-text);
   margin-bottom: 14px;
 }
 .h2 {
@@ -199,7 +210,7 @@ main > section:not(#top, #how) {
   transform: scale(0.97);
 }
 .btn-main {
-  background: var(--green);
+  background: var(--green-ink);
   color: #fff;
 }
 .btn-ghost {
@@ -212,7 +223,7 @@ main > section:not(#top, #how) {
 }
 @media (hover: hover) and (pointer: fine) {
   .btn-main:hover {
-    background: #0f8550;
+    background: #0c6b3f;
   }
   .btn:hover {
     transform: translateY(-1px);

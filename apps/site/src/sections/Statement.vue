@@ -69,6 +69,6 @@ p {
   transition: opacity 120ms linear;
 }
 .g {
-  color: var(--green-2);
+  color: var(--green-text);
 }
 </style>

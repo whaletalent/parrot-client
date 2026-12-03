@@ -34,8 +34,11 @@ import illustration from "../assets/put-a-parrot.svg";
 </template>
 
 <style scoped>
+/* The band is the text-bearing green: white on it is 5.04:1, the sub
+   4.58:1, and the white ring 5.04:1. */
 .close {
-  background: var(--green);
+  --focus: #fff;
+  background: var(--green-ink);
   color: #fff;
   position: relative;
   overflow: hidden;
@@ -51,11 +54,11 @@ import illustration from "../assets/put-a-parrot.svg";
   max-width: 9em;
 }
 .sub {
-  color: #d8f1e3;
+  color: #eaf7f0;
 }
 .btn-main {
   background: #fff;
-  color: var(--green);
+  color: var(--green-ink);
 }
 @media (hover: hover) and (pointer: fine) {
   .btn-main:hover {

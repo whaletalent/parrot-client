@@ -23,7 +23,7 @@ import { createDemoTokenFetcher } from "../playground/demo-token";
 import { segmentClip } from "../lib/segment";
 
 const ACCENTS = [
-  { name: "Parrot green", color: "#15985d" },
+  { name: "Parrot green", color: "#117f4c" },
   { name: "Coral", color: "#e4574a" },
   { name: "Slate", color: "#2f4858" },
   { name: "Forest", color: "#34463b" },
@@ -382,6 +382,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .show {
+  --focus: var(--yellow);
   background: var(--forest);
   color: #eef1ec;
 }

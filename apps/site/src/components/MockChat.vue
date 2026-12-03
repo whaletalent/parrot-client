@@ -159,14 +159,14 @@ onBeforeUnmount(() => {
 <style scoped>
 /* Mirrors the widget's default theme (packages/elements/src/theme.css). */
 .pchat {
-  --a: #15985d;
+  --a: #117f4c;
   --at: #ffffff;
   --sf: #ffffff;
   --rs: #f1f3f0;
   --tx: #18221c;
-  --mu: #6a786f;
+  --mu: #657269;
   --bd: #e3e7e2;
-  --own: #15985d;
+  --own: #117f4c;
   --r: 16px;
   display: flex;
   flex-direction: column;

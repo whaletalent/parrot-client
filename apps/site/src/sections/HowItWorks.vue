@@ -718,7 +718,7 @@ const sceneState = (i: number) =>
 }
 .step.on .n {
   box-shadow: inset 0 0 0 1px currentColor;
-  color: var(--green-2);
+  color: var(--green-text);
 }
 h3 {
   font-size: clamp(26px, 2.5vw, 36px);

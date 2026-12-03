@@ -217,7 +217,7 @@ function onUnread(n: number) {
   animation-delay: calc(var(--i) * 70ms + 120ms);
 }
 .tag {
-  color: var(--green-2);
+  color: var(--green-text);
 }
 @keyframes rise {
   to {
