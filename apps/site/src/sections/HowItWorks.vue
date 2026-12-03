@@ -384,7 +384,8 @@ const sceneState = (i: number) =>
   /* The first line rises on a slow start; the rest on a long tail. */
   --reveal: cubic-bezier(0.3, 0.05, 0.25, 1);
   --reveal-tail: cubic-bezier(0.15, 0.8, 0.25, 1);
-  --gutter: max(16px, min(4.45vw, 64px), env(safe-area-inset-left, 0px));
+  /* Same edges as every .band: 5vw gutter, content capped at 1240px. */
+  --gutter: max(5vw, 16px, env(safe-area-inset-left, 0px), (100% - 1240px) / 2);
   position: relative;
 }
 @property --ft {
@@ -416,7 +417,7 @@ const sceneState = (i: number) =>
 }
 .live .panel {
   position: relative;
-  border-radius: 24px;
+  border-radius: 28px;
   overflow: hidden;
   /* Rises from below the fold, scrubbed by scroll. */
   transform: translateY(calc((1 - var(--enter)) * 90svh));
@@ -642,9 +643,6 @@ const sceneState = (i: number) =>
 .head .h2 {
   font-size: clamp(22px, 1.9vw, 28px);
   max-width: 16em;
-}
-.head .kicker {
-  margin-bottom: 6px;
 }
 .live .view {
   overflow: clip;
