@@ -95,7 +95,12 @@ function measure() {
   const boxes = live.value && panel.value ? [panel.value] : scenes.value;
   fit.value = scenes.value.map((s, i) => {
     const box = boxes[Math.min(i, boxes.length - 1)] ?? s;
-    return Math.min(box.clientWidth / CANVAS.w, box.clientHeight / CANVAS.h);
+    // Inner padding: the windows keep clear of the panel's edges.
+    const pad = 2 * Math.min(48, Math.max(20, box.clientWidth * 0.06));
+    return Math.min(
+      (box.clientWidth - pad) / CANVAS.w,
+      (box.clientHeight - pad) / CANVAS.h,
+    );
   });
 }
 
