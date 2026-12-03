@@ -7,6 +7,7 @@ import { resolveLang, STRINGS } from "../i18n";
 import { getRuntime, snapshot } from "../runtime/runtime";
 import MessageComposer from "./MessageComposer.ce.vue";
 import MessageList from "./MessageList.ce.vue";
+import { initials } from "./initials";
 import { LOGO } from "./logo";
 
 const props = defineProps<{
@@ -113,7 +114,6 @@ const room = computed(() =>
 const online = computed(() => state.status === "online");
 /** At most three faces in the header; the count says the rest. */
 const faces = computed(() => state.users.slice(0, 3));
-const initials = (nick: string) => nick.trim().slice(0, 2).toUpperCase();
 
 function send(text: string): boolean {
   const result = rt.send(text);

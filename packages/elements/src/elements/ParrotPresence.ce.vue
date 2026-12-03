@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { STRINGS } from "../i18n";
+import { initials } from "./initials";
 import { useFragment } from "./use-fragment";
 
 const props = defineProps<{
@@ -12,8 +13,6 @@ const props = defineProps<{
 const { state, lang } = useFragment(props);
 const avatars = computed(() => props.layout === "avatars");
 const t = computed(() => STRINGS[lang.value]);
-// Drawn by CSS (`attr()`), so the item's text stays just the nick.
-const initials = (nick: string) => nick.trim().slice(0, 2).toUpperCase();
 </script>
 
 <template>
@@ -29,12 +28,18 @@ const initials = (nick: string) => nick.trim().slice(0, 2).toUpperCase();
       part="presence-item"
       :title="u.nick"
     >
+      <!-- The initials are drawn, not read: each person is announced once,
+           by nick, in both layouts. -->
       <span
         class="dot"
+        aria-hidden="true"
         :data-initials="initials(u.nick)"
         :style="{ background: u.color }"
       ></span>
-      <template v-if="avatars">{{ initials(u.nick) }}</template>
+      <template v-if="avatars">
+        <span class="initials" aria-hidden="true">{{ initials(u.nick) }}</span>
+        <span class="visually-hidden">{{ u.nick }}</span>
+      </template>
       <template v-else>{{ u.nick }}</template>
     </li>
   </ul>
@@ -105,5 +110,13 @@ li {
 }
 .avatars .dot::before {
   content: none;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 </style>

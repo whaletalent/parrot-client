@@ -124,6 +124,12 @@ describe("<parrot-presence>", () => {
     const dot = items[1]!.querySelector(".dot") as HTMLElement;
     expect(dot.style.background).toMatch(/#3366ff|rgb\(51, 102, 255\)/);
     expect((items[1] as HTMLElement).style.background).toBe("");
+    // The initials are drawn by CSS and kept out of the accessibility tree,
+    // so each person is announced once, by nick.
+    for (const item of items)
+      expect(item.querySelector(".dot")!.getAttribute("aria-hidden")).toBe(
+        "true",
+      );
   });
 
   it("presence switches to avatars layout and follows leaves", async () => {
@@ -133,7 +139,12 @@ describe("<parrot-presence>", () => {
     });
     await goOnline();
     expect($(el, ".presence")!.classList.contains("avatars")).toBe(true);
-    expect($$(el, "[part~=presence-item]")[0]!.textContent!.trim()).toBe("AN");
+    const first = $$(el, "[part~=presence-item]")[0]!;
+    // Initials on screen, the nick for assistive tech: read once, as "Ana".
+    const shown = first.querySelector(".initials")!;
+    expect(shown.textContent).toBe("AN");
+    expect(shown.getAttribute("aria-hidden")).toBe("true");
+    expect(first.querySelector(".visually-hidden")!.textContent).toBe("Ana");
     FakeWs.last().receive({ type: "left", userId: "u2" });
     await flush();
     expect($$(el, "[part~=presence-item]")).toHaveLength(1);
