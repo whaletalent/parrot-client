@@ -38,3 +38,4 @@ graphify-out/
 e2e/.cdn/
 test-results/
 playwright-report/
+.reanimate/

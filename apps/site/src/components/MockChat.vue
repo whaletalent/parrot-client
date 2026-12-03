@@ -1,11 +1,23 @@
 <script setup lang="ts">
-// A drawing of the default Parrot chat for the hero, playing a scripted
-// conversation on a loop. Decorative: the real widget lives in #design.
+// A drawing of the default Parrot chat, playing a scripted conversation
+// (on a loop unless `loop` is false). Decorative: the real widget lives in
+// #design. The hero and the How-it-works windows share it.
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import ParrotLogo from "./ParrotLogo.vue";
 import { createConversation, ME, type Line } from "../lib/conversation";
 
-const props = defineProps<{ room: string; script: readonly Line[] }>();
+const props = withDefaults(
+  defineProps<{
+    room: string;
+    script?: readonly Line[];
+    /** Lines on screen from the start (all of them under reduced motion). */
+    opening?: number;
+    loop?: boolean;
+    /** "connecting" shows the header before the socket is up. */
+    status?: "online" | "connecting";
+  }>(),
+  { script: () => [], opening: 2, loop: true, status: "online" },
+);
 const emit = defineEmits<{ unread: [count: number] }>();
 
 const PEOPLE: Record<string, { name: string; color: string }> = {
@@ -39,10 +51,12 @@ function push(item: Item) {
 
 onMounted(() => {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const talk = createConversation(props.script, { opening: reduce ? 6 : 2 });
-  for (const { line, time } of talk.opening)
+  const talk = createConversation(props.script, {
+    opening: !props.loop ? props.script.length : reduce ? 6 : props.opening,
+  });
+  for (const { line, time } of talk.opening.slice(0, MAX_ITEMS))
     push({ key: nextKey++, kind: "msg", who: line.who, text: line.text, time });
-  if (reduce) return;
+  if (reduce || !props.loop || props.script.length === 0) return;
 
   const next = () => {
     const beat = talk.next();
@@ -76,7 +90,9 @@ onBeforeUnmount(() => {
   <div class="pchat">
     <div class="pc-h">
       <span class="room">{{ room }}</span>
-      <span class="on">3 online</span>
+      <span class="on" :class="{ wait: status === 'connecting' }">{{
+        status === "connecting" ? "connecting…" : "3 online"
+      }}</span>
       <span class="avs">
         <span
           v-for="f in FACES"
@@ -87,23 +103,26 @@ onBeforeUnmount(() => {
         >
       </span>
     </div>
-    <TransitionGroup tag="div" name="m" class="pc-l">
-      <template v-for="item in items" :key="item.key">
-        <div v-if="item.kind === 'typing'" class="m typing">
-          <span class="bb"><i></i><i></i><i></i></span>
-        </div>
-        <div v-else class="m" :class="{ me: item.who === ME }">
-          <span
-            class="who"
-            :style="{
-              color: item.who === ME ? 'inherit' : PEOPLE[item.who]?.color,
-            }"
-            >{{ PEOPLE[item.who]?.name }}<time>{{ item.time }}</time></span
-          >
-          <span class="bb">{{ item.text }}</span>
-        </div>
-      </template>
-    </TransitionGroup>
+    <div class="pc-l">
+      <slot />
+      <TransitionGroup tag="div" name="m" class="pc-msgs">
+        <template v-for="item in items" :key="item.key">
+          <div v-if="item.kind === 'typing'" class="m typing">
+            <span class="bb"><i></i><i></i><i></i></span>
+          </div>
+          <div v-else class="m" :class="{ me: item.who === ME }">
+            <span
+              class="who"
+              :style="{
+                color: item.who === ME ? 'inherit' : PEOPLE[item.who]?.color,
+              }"
+              >{{ PEOPLE[item.who]?.name }}<time>{{ item.time }}</time></span
+            >
+            <span class="bb">{{ item.text }}</span>
+          </div>
+        </template>
+      </TransitionGroup>
+    </div>
     <div class="pc-c">
       <span class="input">Say something…</span>
       <span class="send">
@@ -174,6 +193,21 @@ onBeforeUnmount(() => {
   background: #2fb574;
   box-shadow: 0 0 0 3px rgb(47 181 116 / 0.2);
 }
+.on.wait::before {
+  background: #c9a91f;
+  box-shadow: 0 0 0 3px rgb(201 169 31 / 0.22);
+  animation: blink 1s ease-in-out infinite alternate;
+}
+@keyframes blink {
+  to {
+    opacity: 0.35;
+  }
+}
+.on::before {
+  transition:
+    background-color 300ms ease,
+    box-shadow 300ms ease;
+}
 .pc-h .avs {
   margin-left: auto;
 }
@@ -191,6 +225,9 @@ onBeforeUnmount(() => {
   padding: 16px;
   overflow: hidden;
   min-height: 0;
+}
+.pc-msgs {
+  display: contents;
 }
 .m {
   display: flex;
