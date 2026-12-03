@@ -195,7 +195,7 @@ function pick(e: Emoji, i: number, ev: MouseEvent) {
         :key="e.char"
         type="button"
         class="em"
-        :aria-label="e.keywords[0]"
+        :aria-label="t.emojiName(e)"
         :tabindex="i === active ? 0 : -1"
         @mousedown.prevent
         @click="pick(e, i, $event)"

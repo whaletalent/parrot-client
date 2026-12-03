@@ -44,7 +44,7 @@ Things worth knowing:
 
 - Every element forwards the runtime events (`parrot:ready`, `parrot:message`, `parrot:unread`, `parrot:presence`, `parrot:status`, `parrot:error`; `parrot:token-expiring` only comes from `<parrot-chat>`). The events bubble and are composed, so a page with several Parrot elements receives each event once per element at `document` level. Filter by `event.target`.
 - `open` controls read receipts. `""`, `"true"` and `"open"` mean open; `"false"` or no attribute means closed. Messages count as read only while the chat is open and the tab is visible.
-- `<parrot-chat>` has an emoji picker beside the input: a curated set of about 170 emoji in seven categories, an English keyword search and a "Recent" row kept in `localStorage`. `emoji="off"` hides it (added in 1.1.0).
+- `<parrot-chat>` has an emoji picker beside the input: a curated set of about 170 emoji in seven categories, a keyword search in English and Portuguese (either language, whatever the UI language; accents optional, so "coracao" finds "coração") and a "Recent" row kept in `localStorage`. `emoji="off"` hides it (added in 1.1.0; Portuguese keywords in 1.2.0). Emoji names read by screen readers follow the UI language.
 - Theme tokens are CSS custom properties, so you can set them on the element or on any ancestor.
 - One room per page: the first element that gets a `token` starts the connection and the others attach to it.
 - Only `<parrot-chat>` fires `parrot:token-expiring`. On a page with only a badge or a presence list, listen for `parrot:status` with `detail === "needs-token"` and set a fresh `token`; the element reconnects with it:

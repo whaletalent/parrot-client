@@ -132,7 +132,7 @@ function onUnread(n: number) {
         </div>
         <div class="facts up" style="--d: 840ms">
           <div><b>1 tag</b><span>to embed</span></div>
-          <div><b>52 KB</b><span>gzipped, all in</span></div>
+          <div><b>49 KB</b><span>gzipped, all in</span></div>
           <div><b>0</b><span>build steps</span></div>
         </div>
       </div>

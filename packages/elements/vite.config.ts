@@ -40,6 +40,13 @@ export default defineConfig(({ command }) => ({
     },
     // Vue is bundled in: no `external`.
     target: "es2022",
+    // Library mode keeps ES output readable (whitespace, `@__PURE__`
+    // annotations) for a consumer's bundler to tree-shake. This file goes to
+    // browsers as is, so ask Rolldown for full Oxc minification, keeping
+    // legal comments (`/*!`, `@license`) if a dependency ever ships one.
+    rolldownOptions: {
+      output: { minify: true, comments: { legal: true } },
+    },
     // Browsers with native light-dark(). An older CSS target makes the
     // minifier lower it to `--lightningcss-light/dark` variables that only
     // work next to a `color-scheme` rule, which breaks the theme defaults.
