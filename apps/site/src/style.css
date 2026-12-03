@@ -6,8 +6,11 @@
  * Colour: mist ground, parrot green leads, forest supports, beak yellow for
  * unread, coral only for danger. Type: Funnel Display + Funnel Sans.
  */
+/* The site is always light, like its reference. The tokens keep their
+   light-dark() pairs: the Design section's Mode still shows the widget on
+   dark by setting color-scheme on its own stage. */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --green: #15985d;
   --green-2: light-dark(#15985d, #2fb574);
   --yellow: #f7e382;
@@ -41,12 +44,6 @@
     0.998 47.6%,
     1
   );
-}
-:root[data-theme="light"] {
-  color-scheme: light;
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
 }
 
 * {
