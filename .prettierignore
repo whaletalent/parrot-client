@@ -1,0 +1,9 @@
+dist
+build
+coverage
+package-lock.json
+apps/worker/test/fixtures
+apps/worker/cdn
+e2e/.cdn
+test-results
+playwright-report
