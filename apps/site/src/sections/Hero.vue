@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { onBeforeUnmount, onMounted, ref } from "vue";
 import LaserFlow from "../components/LaserFlow.vue";
 import MockChat from "../components/MockChat.vue";
+import revealSheet from "../assets/laser-reveal.svg";
 import type { Line } from "../lib/conversation";
 
 const SCRIPT: readonly Line[] = [
@@ -25,6 +26,29 @@ const LINES = [
 const unread = ref(2);
 /** The window the laser lands on. */
 const win = ref<HTMLElement | null>(null);
+const hero = ref<HTMLElement | null>(null);
+/** Where the beam falls, across the hero: just right of the window's middle,
+ *  so it always lands on the window's top edge, whatever the layout. */
+const beamAt = ref(0.6);
+/** On one column the text sits above the window: start the light just
+ *  above the window so the beam never crosses the copy. */
+const laserTop = ref(0);
+const stacked = matchMedia("(max-width: 900px)");
+let ro: ResizeObserver | undefined;
+function placeBeam() {
+  if (!hero.value || !win.value) return;
+  const h = hero.value.getBoundingClientRect();
+  const w = win.value.getBoundingClientRect();
+  if (h.width > 0) beamAt.value = (w.left + w.width * 0.56 - h.left) / h.width;
+  laserTop.value = stacked.matches ? Math.max(0, w.top - h.top - 120) : 0;
+}
+onMounted(() => {
+  placeBeam();
+  ro = new ResizeObserver(placeBeam);
+  if (hero.value) ro.observe(hero.value);
+  if (win.value) ro.observe(win.value);
+});
+onBeforeUnmount(() => ro?.disconnect());
 const count = ref<HTMLElement | null>(null);
 
 function onUnread(n: number) {
@@ -37,7 +61,26 @@ function onUnread(n: number) {
 </script>
 
 <template>
-  <section id="top" class="band hero" aria-labelledby="hero-title">
+  <section id="top" ref="hero" class="band hero" aria-labelledby="hero-title">
+    <!-- The light falls from the top of the hero onto the demo window and
+         lights up a sheet of Parrot UI around the cursor. -->
+    <LaserFlow
+      class="laser"
+      aria-hidden="true"
+      :surface="win"
+      :style="{ top: `${laserTop}px` }"
+      color="#15985d"
+      :beam-position="beamAt"
+      :intensity="2.2"
+      :flare="1.8"
+      :spread="1.8"
+      :spill="1.3"
+      :fog="0.55"
+      :dust="1.6"
+      :reveal-image="revealSheet"
+      :reveal-radius="220"
+      :reveal-opacity="0.6"
+    />
     <div class="wrap">
       <div>
         <h1
@@ -77,14 +120,6 @@ function onUnread(n: number) {
         </div>
       </div>
       <div class="field" aria-hidden="true">
-        <LaserFlow
-          class="laser"
-          :surface="win"
-          color="#15985d"
-          :beam-position="0.56"
-          :fog="0.5"
-          :mouse-interaction="false"
-        />
         <div ref="win" class="win">
           <div class="bar">
             <i></i><i></i><i></i><span class="label">your-game.app</span>
@@ -127,6 +162,16 @@ function onUnread(n: number) {
   padding-top: calc(var(--nav-h) + clamp(24px, 4vw, 56px));
   border-radius: 0 0 clamp(24px, 3vw, 40px) clamp(24px, 3vw, 40px);
   overflow: clip;
+  position: relative;
+  isolation: isolate;
+}
+.laser {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  /* Fade in from the top edge, so a canvas that starts mid-hero (one
+     column) shows no seam. */
+  mask-image: linear-gradient(transparent, #000 48px);
 }
 .wrap {
   display: grid;
@@ -189,14 +234,6 @@ function onUnread(n: number) {
 .field {
   position: relative;
   height: clamp(540px, 62vw, 660px);
-}
-.laser {
-  position: absolute;
-  inset: -14% -10% -6%;
-  width: auto;
-  height: auto;
-  /* Fade the canvas out before its edges so the fog never shows a seam. */
-  mask-image: radial-gradient(closest-side at 50% 55%, #000 70%, transparent);
 }
 .win {
   position: absolute;
