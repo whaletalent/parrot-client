@@ -17,6 +17,9 @@ export default defineConfig({
     // variables resolved where the tokens are declared (:root, light), so the
     // dark hero (`color-scheme: dark` on one section) would stay light.
     cssTarget: ["chrome123", "edge123", "firefox120", "safari17.5"],
+    // Keep legal comments (`/*! … */`, `@license`): Vite drops them when it
+    // minifies, and the LaserFlow chunk must carry React Bits' licence.
+    rolldownOptions: { output: { comments: { legal: true } } },
   },
   test: { environment: "happy-dom" },
 });

@@ -239,4 +239,9 @@ Then:
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE), except for the third-party code and fonts below.
+
+### Third-party
+
+- **LaserFlow** (the hero's light beam): [`apps/site/src/lib/laser-flow.ts`](apps/site/src/lib/laser-flow.ts) is a port of the LaserFlow component from [React Bits](https://github.com/DavidHDev/react-bits), Copyright (c) 2026 David Haz. It is under React Bits' own licence, **MIT + Commons Clause**, not this repository's MIT: the Commons Clause forbids selling or redistributing the component itself, ported or not. The full licence text is at the top of the file, in a legal comment that the build keeps in the shipped chunk.
+- **Fonts:** Funnel Display and Funnel Sans, Copyright 2024 The Funnel Project Authors, under the [SIL Open Font License 1.1](apps/site/public/fonts/OFL.txt). The site self-hosts subsets of them, and the licence ships next to them (`/fonts/OFL.txt`).
