@@ -14,7 +14,7 @@ A realtime chat you embed in any page as web components, loaded at runtime from 
 
 Parrot is a chat that other products embed as a microfrontend. A host page loads one script from Parrot's URL and places `<parrot-chat>` (and optionally `<parrot-unread-badge>` and `<parrot-presence>`). Parrot owns the UI, the behaviour, the backend and the deploy; hosts get a small, frozen contract instead of internals, and ship a new Parrot version without redeploying anything.
 
-- **Looks like the host.** There are no Parrot brand colours: hosts theme the widget with CSS custom properties, `::part()` and slots.
+- **Looks like the host.** Out of the box it wears Parrot green; every colour, the font and the radius are tokens, so hosts restyle it with CSS custom properties, `::part()` and slots.
 - **Several fragments, one connection.** The chat, the badge and the presence list can sit in different places of the layout and share one runtime and one WebSocket.
 - **Framework independent.** Built with Vue, but the host only sees standard DOM: attributes in, DOM events out. It works in React, Vue or plain HTML.
 - **Trust comes from the host's server.** The host signs who the user is and which room they are in; Parrot never trusts the browser for identity.
