@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import ParrotLogo from "../components/ParrotLogo.vue";
+import illustration from "../assets/put-a-parrot.svg";
 </script>
 
 <template>
@@ -20,7 +20,15 @@ import ParrotLogo from "../components/ParrotLogo.vue";
           >
         </div>
       </div>
-      <ParrotLogo class="big" />
+      <img
+        class="big"
+        :src="illustration"
+        alt=""
+        width="640"
+        height="500"
+        loading="lazy"
+        decoding="async"
+      />
     </div>
   </section>
 </template>
@@ -58,9 +66,16 @@ import ParrotLogo from "../components/ParrotLogo.vue";
   color: #fff;
 }
 .big {
-  width: clamp(140px, 18vw, 240px);
-  transform-origin: 50% 90%;
-  animation: bob 3.8s var(--ease-io) infinite alternate;
+  width: clamp(280px, 38vw, 540px);
+  height: auto;
+  align-self: center;
+  animation: float 4.2s var(--ease-io) infinite alternate;
+}
+/* Straight up and down: a tilt would break the isometric grid. */
+@keyframes float {
+  to {
+    transform: translateY(-10px);
+  }
 }
 @media (max-width: 720px) {
   .wrap {
@@ -68,7 +83,7 @@ import ParrotLogo from "../components/ParrotLogo.vue";
   }
   .big {
     order: -1;
-    width: 110px;
+    width: min(100%, 420px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
