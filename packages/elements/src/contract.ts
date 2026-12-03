@@ -5,7 +5,7 @@
 export const CONTRACT = {
   elements: {
     "parrot-chat": {
-      attributes: ["token", "open", "lang", "server"],
+      attributes: ["token", "open", "lang", "server", "emoji"],
       parts: [
         "header",
         "messages",
