@@ -52,6 +52,9 @@ for (let i = 0; i < STEPS.length; i++) {
 }
 
 const root = ref<HTMLElement | null>(null);
+const intro = ref<HTMLElement | null>(null);
+const track = ref<HTMLElement | null>(null);
+const introH = ref(0);
 const panel = ref<HTMLElement | null>(null);
 const view = ref<HTMLElement | null>(null);
 const list = ref<HTMLElement | null>(null);
@@ -81,6 +84,7 @@ const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 const canPin = () => !reduce.matches && innerWidth >= 700 && innerHeight >= 600;
 
 function measure() {
+  introH.value = intro.value?.offsetHeight ?? 0;
   const boxes = live.value && panel.value ? [panel.value] : scenes.value;
   fit.value = scenes.value.map((s, i) => {
     const box = boxes[Math.min(i, boxes.length - 1)] ?? s;
@@ -90,8 +94,8 @@ function measure() {
 
 function frame() {
   raf = 0;
-  if (!live.value || !root.value) return;
-  const ph = phase(-root.value.getBoundingClientRect().top);
+  if (!live.value || !track.value) return;
+  const ph = phase(-track.value.getBoundingClientRect().top);
   enter.value = ph.enter;
   settle.value = ph.settle;
   numbersOut.value = ph.numbersOut;
@@ -190,6 +194,7 @@ const sceneState = (i: number) =>
       live
         ? {
             '--len': `${SCENE.length}px`,
+            '--intro': `${introH}px`,
             '--out': linesOut,
             '--nout': numbersOut,
           }
@@ -197,159 +202,161 @@ const sceneState = (i: number) =>
     "
     aria-labelledby="how-title"
   >
-    <div class="stage">
-      <div
-        ref="panel"
-        class="panel"
-        :data-active="active"
-        :style="live ? { '--enter': enter, '--settle': settle } : undefined"
-        aria-hidden="true"
-      >
+    <div ref="intro" class="intro">
+      <p class="kicker">How it works</p>
+      <h2 id="how-title" class="h2">Three steps, and only one on the page.</h2>
+    </div>
+    <div ref="track" class="track">
+      <div class="stage">
         <div
-          v-for="(_, i) in STEPS"
-          :key="i"
-          ref="scenes"
-          class="scene"
-          :class="`scene-${i + 1}`"
-          :data-state="live ? sceneState(i) : 'on'"
-          :style="{ '--fit': fit[i] }"
+          ref="panel"
+          class="panel"
+          :data-active="active"
+          :style="live ? { '--enter': enter, '--settle': settle } : undefined"
+          aria-hidden="true"
         >
-          <div class="canvas">
-            <template v-if="i === 0">
-              <CodeWindow
-                class="cw cw-1"
-                :html="STEPS[0]!.code"
-                label="index.html"
-              />
-              <MockChat
-                class="chat chat-1"
-                room="match-42"
-                :loop="false"
-                :status="online ? 'online' : 'connecting'"
-              >
-                <p class="hint">
-                  {{ online ? "You're in. Say hi." : "Opening match-42…" }}
-                </p>
-              </MockChat>
-            </template>
-            <template v-else-if="i === 1">
-              <CodeWindow
-                class="cw cw-2"
-                :html="STEPS[1]!.code"
-                label="server.ts"
-              />
-              <MockChat
-                class="chat chat-2"
-                room="match-42"
-                :script="GREETING"
-                :loop="false"
-              >
-                <p class="notice">
-                  <span class="dot"></span>Signed in as <b>Ana</b>
-                </p>
-              </MockChat>
-            </template>
-            <template v-else>
-              <div class="page">
-                <div class="page-h">
-                  <span class="site">your-game</span>
-                  <span class="links"><i></i><i></i><i></i></span>
-                  <span class="badge"
-                    ><span class="count">3</span><code>unread-badge</code></span
-                  >
-                  <span class="pres"
-                    ><span class="avs"
-                      ><span class="av" style="background: #e4574a">AN</span
-                      ><span class="av" style="background: #2f4858">JO</span
-                      ><span class="av" style="background: #c9a91f"
-                        >LU</span
-                      ></span
-                    ><code>presence</code></span
-                  >
+          <div
+            v-for="(_, i) in STEPS"
+            :key="i"
+            ref="scenes"
+            class="scene"
+            :class="`scene-${i + 1}`"
+            :data-state="live ? sceneState(i) : 'on'"
+            :style="{ '--fit': fit[i] }"
+          >
+            <div class="canvas">
+              <template v-if="i === 0">
+                <CodeWindow
+                  class="cw cw-1"
+                  :html="STEPS[0]!.code"
+                  label="index.html"
+                />
+                <MockChat
+                  class="chat chat-1"
+                  room="match-42"
+                  :loop="false"
+                  :status="online ? 'online' : 'connecting'"
+                >
+                  <p class="hint">
+                    {{ online ? "You're in. Say hi." : "Opening match-42…" }}
+                  </p>
+                </MockChat>
+              </template>
+              <template v-else-if="i === 1">
+                <CodeWindow
+                  class="cw cw-2"
+                  :html="STEPS[1]!.code"
+                  label="server.ts"
+                />
+                <MockChat
+                  class="chat chat-2"
+                  room="match-42"
+                  :script="GREETING"
+                  :loop="false"
+                >
+                  <p class="notice">
+                    <span class="dot"></span>Signed in as <b>Ana</b>
+                  </p>
+                </MockChat>
+              </template>
+              <template v-else>
+                <div class="page">
+                  <div class="page-h">
+                    <span class="site">your-game</span>
+                    <span class="links"><i></i><i></i><i></i></span>
+                    <span class="badge"
+                      ><span class="count">3</span
+                      ><code>unread-badge</code></span
+                    >
+                    <span class="pres"
+                      ><span class="avs"
+                        ><span class="av" style="background: #e4574a">AN</span
+                        ><span class="av" style="background: #2f4858">JO</span
+                        ><span class="av" style="background: #c9a91f"
+                          >LU</span
+                        ></span
+                      ><code>presence</code></span
+                    >
+                  </div>
+                  <div class="page-b">
+                    <i class="blk w1"></i><i class="blk w2"></i
+                    ><i class="blk w3"></i>
+                  </div>
                 </div>
-                <div class="page-b">
-                  <i class="blk w1"></i><i class="blk w2"></i
-                  ><i class="blk w3"></i>
-                </div>
-              </div>
-              <CodeWindow
-                class="cw cw-3"
-                :html="STEPS[2]!.code"
-                label="match.html"
-              />
-              <MockChat
-                class="chat chat-3"
-                room="match-42"
-                :script="PLACED"
-                :loop="false"
-              />
-            </template>
+                <CodeWindow
+                  class="cw cw-3"
+                  :html="STEPS[2]!.code"
+                  label="match.html"
+                />
+                <MockChat
+                  class="chat chat-3"
+                  room="match-42"
+                  :script="PLACED"
+                  :loop="false"
+                />
+              </template>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="col">
-        <span class="ruler" aria-hidden="true"></span>
-        <div class="head">
-          <p class="kicker">How it works</p>
-          <h2 id="how-title" class="h2">
-            Three steps, and only one on the page.
-          </h2>
-        </div>
-        <div
-          ref="view"
-          class="view"
-          :style="
-            live
-              ? { '--ft': `${fades.top}px`, '--fb': `${fades.bottom}px` }
-              : undefined
-          "
-        >
-          <ol
-            ref="list"
-            class="list"
-            :style="live ? { transform: `translateY(${ty}px)` } : undefined"
+        <div class="col">
+          <span class="ruler" aria-hidden="true"></span>
+          <div
+            ref="view"
+            class="view"
+            :style="
+              live
+                ? { '--ft': `${fades.top}px`, '--fb': `${fades.bottom}px` }
+                : undefined
+            "
           >
-            <li
-              v-for="(s, i) in STEPS"
-              :key="s.title"
-              ref="items"
-              class="step"
-              :class="{ on: !live || i === active }"
-              :style="{ '--k': i }"
+            <ol
+              ref="list"
+              class="list"
+              :style="live ? { transform: `translateY(${ty}px)` } : undefined"
             >
-              <span class="n" aria-hidden="true">0{{ i + 1 }}</span>
-              <h3 class="u">
-                <span class="ui" :style="{ '--d': `${units[i]![0]}ms` }">{{
-                  s.title
-                }}</span>
-              </h3>
-              <p class="u u-p">
-                <span class="ui" :style="{ '--d': `${units[i]![1]}ms` }">{{
-                  s.body
-                }}</span>
-              </p>
-              <p v-if="i === 1" class="u u-p note">
-                <span class="ui" :style="{ '--d': `${units[i]![2]}ms` }"
-                  >The server rejects a token without <code>iat</code>, or one
-                  that lives longer than 5 minutes (<code>exp − iat ≤ 300</code
-                  >). Colours are <code>#rgb</code>, <code>#rrggbb</code>,
-                  <code>rgb()</code> or <code>hsl()</code>.</span
-                >
-              </p>
-              <p v-if="i === 2" class="u u-p note">
-                <span class="ui" :style="{ '--d': `${units[i]![2]}ms` }"
-                  ><code>open</code> means the chat is visible: messages count
-                  as read only while it is set. Drop it while the chat is
-                  hidden.</span
-                >
-              </p>
-              <!-- The windows draw this code; the copy here is for screen
+              <li
+                v-for="(s, i) in STEPS"
+                :key="s.title"
+                ref="items"
+                class="step"
+                :class="{ on: !live || i === active }"
+                :style="{ '--k': i }"
+              >
+                <span class="n" aria-hidden="true">0{{ i + 1 }}</span>
+                <h3 class="u">
+                  <span class="ui" :style="{ '--d': `${units[i]![0]}ms` }">{{
+                    s.title
+                  }}</span>
+                </h3>
+                <p class="u u-p">
+                  <span class="ui" :style="{ '--d': `${units[i]![1]}ms` }">{{
+                    s.body
+                  }}</span>
+                </p>
+                <p v-if="i === 1" class="u u-p note">
+                  <span class="ui" :style="{ '--d': `${units[i]![2]}ms` }"
+                    >The server rejects a token without <code>iat</code>, or one
+                    that lives longer than 5 minutes (<code
+                      >exp − iat ≤ 300</code
+                    >). Colours are <code>#rgb</code>, <code>#rrggbb</code>,
+                    <code>rgb()</code> or <code>hsl()</code>.</span
+                  >
+                </p>
+                <p v-if="i === 2" class="u u-p note">
+                  <span class="ui" :style="{ '--d': `${units[i]![2]}ms` }"
+                    ><code>open</code> means the chat is visible: messages count
+                    as read only while it is set. Drop it while the chat is
+                    hidden.</span
+                  >
+                </p>
+                <!-- The windows draw this code; the copy here is for screen
                    readers, and shows on narrow screens. -->
-              <!-- eslint-disable-next-line vue/no-v-html -- built from our own escaped snippets -->
-              <pre class="inline-code"><code v-html="s.code"></code></pre>
-            </li>
-          </ol>
+                <!-- eslint-disable-next-line vue/no-v-html -- built from our own escaped snippets -->
+                <pre class="inline-code"><code v-html="s.code"></code></pre>
+              </li>
+            </ol>
+          </div>
         </div>
       </div>
     </div>
@@ -401,9 +408,14 @@ const sceneState = (i: number) =>
 
 /* ---------- Pinned, scroll-driven ---------- */
 .live {
-  height: calc(100svh + var(--len));
   /* #how lands with the panel in and step 1 up. */
-  scroll-margin-top: -1000px;
+  scroll-margin-top: calc(-1000px - var(--intro, 0px));
+}
+.live .intro {
+  padding: clamp(56px, 8vw, 120px) var(--gutter) 0;
+}
+.live .track {
+  height: calc(100svh + var(--len));
 }
 .live .stage {
   position: sticky;
@@ -625,7 +637,7 @@ const sceneState = (i: number) =>
 .col {
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   column-gap: 10px;
 }
 .ruler {
@@ -636,13 +648,6 @@ const sceneState = (i: number) =>
       transparent 1px 7px
     )
     left / 8px 100% no-repeat;
-}
-.head {
-  padding: 4px 20px 18px;
-}
-.head .h2 {
-  font-size: clamp(22px, 1.9vw, 28px);
-  max-width: 16em;
 }
 .live .view {
   overflow: clip;
@@ -772,12 +777,6 @@ h3 {
     padding-top: 84px;
     padding-bottom: 32px;
   }
-  .head {
-    padding-bottom: 8px;
-  }
-  .head .kicker {
-    display: none;
-  }
 }
 
 /* ---------- Static: reduced motion, or no room to pin ---------- */
@@ -801,17 +800,9 @@ h3 {
 .static .ruler {
   display: none;
 }
-.static .head {
-  grid-column: 1 / -1;
-  grid-row: 1;
-  padding: 0;
-}
-.static .head .h2 {
-  font-size: clamp(36px, 4.6vw, 64px);
-  max-width: 14em;
-}
-.static .head .kicker {
-  margin-bottom: 14px;
+.static .intro {
+  max-width: 1240px;
+  margin: 0 auto 40px;
 }
 .static .scene {
   position: relative;
@@ -821,15 +812,15 @@ h3 {
   overflow: hidden;
 }
 .static .scene-1 {
-  grid-row: 2;
+  grid-row: 1;
   background: var(--forest);
 }
 .static .scene-2 {
-  grid-row: 3;
+  grid-row: 2;
   background: var(--green);
 }
 .static .scene-3 {
-  grid-row: 4;
+  grid-row: 3;
   background: light-dark(#e1e8e2, #26322a);
 }
 .static .step {
@@ -837,21 +828,21 @@ h3 {
   padding: 0;
 }
 .static .step:nth-child(1) {
-  grid-row: 2;
+  grid-row: 1;
 }
 .static .step:nth-child(2) {
-  grid-row: 3;
+  grid-row: 2;
 }
 .static .step:nth-child(3) {
-  grid-row: 4;
+  grid-row: 3;
 }
 @media (max-width: 699px) {
   .static .stage {
     grid-template-columns: minmax(0, 1fr);
     gap: 20px;
   }
-  .static .head {
-    margin-bottom: 12px;
+  .static .intro {
+    margin-bottom: 32px;
   }
   .static .step,
   .static .scene {
