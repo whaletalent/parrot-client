@@ -107,8 +107,8 @@ describe("emoji picker", () => {
     expect(b.getAttribute("aria-label")).toBe("Emoji");
     expect(b.getAttribute("aria-haspopup")).toBe("dialog");
     expect(b.getAttribute("aria-expanded")).toBe("false");
-    // Beside the input, before the send button.
-    expect(b.nextElementSibling?.getAttribute("part")).toBe("send-button");
+    // Left of the input: the composer's first control.
+    expect(b.parentElement?.firstElementChild).toBe(b);
     expect(dialog(el)).toBeNull();
 
     await open(el);

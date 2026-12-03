@@ -123,23 +123,6 @@ onUnmounted(() => (pickerOpen.value = false));
     :style="pickerMax && { '--_picker-max': pickerMax }"
     @submit.prevent="submit"
   >
-    <label class="visually-hidden" :for="inputId">{{ t.inputLabel }}</label>
-    <textarea
-      :id="inputId"
-      ref="input"
-      v-model="text"
-      part="input"
-      rows="1"
-      :placeholder="t.placeholder"
-      @keydown="onKeydown"
-    />
-    <span
-      v-if="length > COUNTER_FROM"
-      class="counter"
-      :class="{ over: length > LIMITS.messageMax }"
-      aria-live="polite"
-      >{{ length }}/{{ LIMITS.messageMax }}</span
-    >
     <template v-if="emoji">
       <button
         ref="emojiButton"
@@ -176,6 +159,23 @@ onUnmounted(() => (pickerOpen.value = false));
         @close="closePicker(true)"
       />
     </template>
+    <label class="visually-hidden" :for="inputId">{{ t.inputLabel }}</label>
+    <textarea
+      :id="inputId"
+      ref="input"
+      v-model="text"
+      part="input"
+      rows="1"
+      :placeholder="t.placeholder"
+      @keydown="onKeydown"
+    />
+    <span
+      v-if="length > COUNTER_FROM"
+      class="counter"
+      :class="{ over: length > LIMITS.messageMax }"
+      aria-live="polite"
+      >{{ length }}/{{ LIMITS.messageMax }}</span
+    >
     <button
       type="submit"
       part="send-button"

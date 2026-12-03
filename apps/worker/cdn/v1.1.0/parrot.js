@@ -4212,15 +4212,15 @@ var Tc = ["aria-label"], Ec = [
 			X("p", Nc, k(f.value), 1)
 		], 40, Tc));
 	}
-}), Fc = ".picker{z-index:1;width:min(328px,100% - 24px);max-height:var(--_picker-max,320px);box-sizing:border-box;background:var(--_surface);border-radius:var(--_radius);box-shadow:0 0 0 1px var(--_border), 0 18px 40px -16px #081e1273;flex-direction:column;gap:6px;padding:8px;display:flex;position:absolute;inset-block-end:calc(100% + 6px);inset-inline-end:12px}@keyframes parrot-picker-in{0%{opacity:0;scale:.96}}@media (prefers-reduced-motion:no-preference){.picker{transform-origin:calc(100% - 74px) calc(100% + 40px);animation:parrot-picker-in .16s var(--_ease-out)}}.search{box-sizing:border-box;width:100%;min-height:36px;font:inherit;color:var(--_text);background:var(--_surface-raised);border:1px solid var(--_border);border-radius:calc(var(--_radius) * .6);flex:none;padding:6px 12px;font-size:.93em}.search::placeholder{color:var(--_text-muted)}.tabs{border-bottom:1px solid var(--_border);flex:none;padding-bottom:6px;display:flex}.picker button{width:auto;font:inherit;color:inherit;cursor:pointer;font-family:\"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\", var(--_font), sans-serif;background:0 0;border:0;place-items:center;padding:0;display:grid}.tab{border-radius:calc(var(--_radius) * .5);opacity:.6;flex:1 1 0;height:34px;font-size:18px;line-height:1;position:relative}.tab:hover,.tab.current{opacity:1}.tab:hover{background:var(--_surface-raised)}.tab.current:after{content:\"\";background:var(--_accent);border-radius:2px;height:2px;position:absolute;inset:auto 30% -7px}.grid{overscroll-behavior:contain;scrollbar-width:thin;flex:auto;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));grid-auto-rows:36px;align-content:start;height:196px;min-height:72px;display:grid;overflow-y:auto}.em{border-radius:calc(var(--_radius) * .5);height:36px;font-size:22px;line-height:1}.em:hover{background:var(--_surface-raised)}.picker button:focus-visible,.search:focus-visible{outline:var(--_focus-ring);outline-offset:-2px}.none{text-align:center;color:var(--_text-muted);grid-column:1/-1;margin:0;padding:24px 8px;font-size:.87em}", Ic = (e, t) => {
+}), Fc = ".picker{z-index:1;width:min(328px,100% - 24px);max-height:var(--_picker-max,320px);box-sizing:border-box;background:var(--_surface);border-radius:var(--_radius);box-shadow:0 0 0 1px var(--_border), 0 18px 40px -16px #081e1273;flex-direction:column;gap:6px;padding:8px;display:flex;position:absolute;inset-block-end:calc(100% + 6px);inset-inline-start:12px}@keyframes parrot-picker-in{0%{opacity:0;scale:.96}}@media (prefers-reduced-motion:no-preference){.picker{transform-origin:22px calc(100% + 40px);animation:parrot-picker-in .16s var(--_ease-out)}}.search{box-sizing:border-box;width:100%;min-height:36px;font:inherit;color:var(--_text);background:var(--_surface-raised);border:1px solid var(--_border);border-radius:calc(var(--_radius) * .6);flex:none;padding:6px 12px;font-size:.93em}.search::placeholder{color:var(--_text-muted)}.tabs{border-bottom:1px solid var(--_border);flex:none;padding-bottom:6px;display:flex}.picker button{width:auto;font:inherit;color:inherit;cursor:pointer;font-family:\"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\", var(--_font), sans-serif;background:0 0;border:0;place-items:center;padding:0;display:grid}.tab{border-radius:calc(var(--_radius) * .5);opacity:.6;flex:1 1 0;height:34px;font-size:18px;line-height:1;position:relative}.tab:hover,.tab.current{opacity:1}.tab:hover{background:var(--_surface-raised)}.tab.current:after{content:\"\";background:var(--_accent);border-radius:2px;height:2px;position:absolute;inset:auto 30% -7px}.grid{overscroll-behavior:contain;scrollbar-width:thin;flex:auto;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));grid-auto-rows:36px;align-content:start;height:196px;min-height:72px;display:grid;overflow-y:auto}.em{border-radius:calc(var(--_radius) * .5);height:36px;font-size:22px;line-height:1}.em:hover{background:var(--_surface-raised)}.picker button:focus-visible,.search:focus-visible{outline:var(--_focus-ring);outline-offset:-2px}.none{text-align:center;color:var(--_text-muted);grid-column:1/-1;margin:0;padding:24px 8px;font-size:.87em}", Ic = (e, t) => {
 	let n = e.__vccOpts || e;
 	for (let [e, r] of t) n[e] = r;
 	return n;
-}, Lc = /*#__PURE__*/ Ic(Pc, [["styles", [Fc]]]), Rc = ["for"], zc = ["id", "placeholder"], Bc = [
+}, Lc = /*#__PURE__*/ Ic(Pc, [["styles", [Fc]]]), Rc = [
 	"aria-label",
 	"aria-expanded",
 	"aria-controls"
-], Vc = ["disabled", "aria-label"], Hc = 450, Uc = "input, textarea, button, select, a[href], [tabindex]", Wc = /*#__PURE__*/ Ic(/* @__PURE__ */ er({
+], zc = ["for"], Bc = ["id", "placeholder"], Vc = ["disabled", "aria-label"], Hc = 450, Uc = "input, textarea, button, select, a[href], [tabindex]", Wc = /*#__PURE__*/ Ic(/* @__PURE__ */ er({
 	__name: "MessageComposer.ce",
 	props: {
 		t: { type: Object },
@@ -4272,26 +4272,7 @@ var Tc = ["aria-label"], Ec = [
 			style: fe(f.value && { "--_picker-max": f.value }),
 			onSubmit: us(p, ["prevent"])
 		}, [
-			X("label", {
-				class: "visually-hidden",
-				for: R(r)
-			}, k(e.t.inputLabel), 9, Rc),
-			jn(X("textarea", {
-				id: R(r),
-				ref_key: "input",
-				ref: c,
-				"onUpdate:modelValue": g[0] ||= (e) => n.value = e,
-				part: "input",
-				rows: "1",
-				placeholder: e.t.placeholder,
-				onKeydown: m
-			}, null, 40, zc), [[ss, n.value]]),
-			a.value > Hc ? (J(), Y("span", {
-				key: 0,
-				class: _e(["counter", { over: a.value > R(Cs).messageMax }]),
-				"aria-live": "polite"
-			}, k(a.value) + "/" + k(R(Cs).messageMax), 3)) : ia("", !0),
-			e.emoji ? (J(), Y(G, { key: 1 }, [X("button", {
+			e.emoji ? (J(), Y(G, { key: 0 }, [X("button", {
 				ref_key: "emojiButton",
 				ref: l,
 				type: "button",
@@ -4322,15 +4303,34 @@ var Tc = ["aria-label"], Ec = [
 					d: "M9 9.5h.01M15 9.5h.01",
 					"stroke-width": "2.6"
 				})
-			], -1)]], 8, Bc), d.value ? (J(), Yi(Lc, {
+			], -1)]], 8, Rc), d.value ? (J(), Yi(Lc, {
 				key: 0,
 				id: R(i),
 				ref_key: "picker",
 				ref: u,
 				t: e.t,
 				insert: h,
-				onClose: g[1] ||= (e) => _(!0)
+				onClose: g[0] ||= (e) => _(!0)
 			}, null, 8, ["id", "t"])) : ia("", !0)], 64)) : ia("", !0),
+			X("label", {
+				class: "visually-hidden",
+				for: R(r)
+			}, k(e.t.inputLabel), 9, zc),
+			jn(X("textarea", {
+				id: R(r),
+				ref_key: "input",
+				ref: c,
+				"onUpdate:modelValue": g[1] ||= (e) => n.value = e,
+				part: "input",
+				rows: "1",
+				placeholder: e.t.placeholder,
+				onKeydown: m
+			}, null, 40, Bc), [[ss, n.value]]),
+			a.value > Hc ? (J(), Y("span", {
+				key: 1,
+				class: _e(["counter", { over: a.value > R(Cs).messageMax }]),
+				"aria-live": "polite"
+			}, k(a.value) + "/" + k(R(Cs).messageMax), 3)) : ia("", !0),
 			X("button", {
 				type: "submit",
 				part: "send-button",

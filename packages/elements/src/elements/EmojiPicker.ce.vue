@@ -215,7 +215,7 @@ function pick(e: Emoji, i: number, ev: MouseEvent) {
   position: absolute;
   z-index: 1;
   inset-block-end: calc(100% + 6px);
-  inset-inline-end: 12px;
+  inset-inline-start: 12px;
   display: flex;
   flex-direction: column;
   width: min(328px, calc(100% - 24px));
@@ -237,8 +237,8 @@ function pick(e: Emoji, i: number, ev: MouseEvent) {
 }
 @media (prefers-reduced-motion: no-preference) {
   .picker {
-    /* Grows out of the emoji button (74px in from the edge, below). */
-    transform-origin: calc(100% - 74px) calc(100% + 40px);
+    /* Grows out of the emoji button (22px in from the edge, below). */
+    transform-origin: 22px calc(100% + 40px);
     animation: parrot-picker-in 160ms var(--_ease-out);
   }
 }
