@@ -296,6 +296,14 @@ onBeforeUnmount(() => {
 .m-move {
   transition: transform 420ms var(--ease-out);
 }
+/* A leaving item drops out of the flow at once. The typing bubble is
+   swapped for the message it announced, and the oldest message falls off
+   the top: left in the flow for its leave frame, either one shoves the new
+   message down and then snaps away, which reads as a glitch. Out of the
+   flow, the move transition settles the rest in one step. */
+.m-leave-active {
+  display: none;
+}
 .m-enter-active {
   transition:
     opacity 460ms var(--ease-out),
