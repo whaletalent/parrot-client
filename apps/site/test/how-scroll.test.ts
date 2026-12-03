@@ -17,7 +17,15 @@ describe("how-it-works scene", () => {
       numbersOut: 0,
       linesOut: 0,
       active: 0,
+      progress: 0,
     });
+  });
+
+  it("fills the ruler from the reveal to the end of the exit", () => {
+    expect(phase(SCENE.steps[0]).progress).toBe(0);
+    expect(phase(SCENE.linesOut[1]).progress).toBe(1);
+    const mid = phase((SCENE.steps[0] + SCENE.linesOut[1]) / 2).progress;
+    expect(mid).toBeCloseTo(0.5);
   });
 
   it("scrubs the panel in, then the windows, both eased and clamped", () => {

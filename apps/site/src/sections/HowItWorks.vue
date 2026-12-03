@@ -70,6 +70,7 @@ const scenes = ref<HTMLElement[]>([]);
 /** Pinned and scroll-driven; false renders the static layout. */
 const live = ref(false);
 const enter = ref(0);
+const progress = ref(0);
 const settle = ref(0);
 const shown = ref(false);
 const numbered = ref(false);
@@ -103,6 +104,7 @@ function frame() {
   if (!live.value || !track.value) return;
   const ph = phase(sceneAt(track.value.getBoundingClientRect().top));
   enter.value = ph.enter;
+  progress.value = ph.progress;
   settle.value = ph.settle;
   numbersOut.value = ph.numbersOut;
   linesOut.value = ph.linesOut;
@@ -203,6 +205,7 @@ const sceneState = (i: number) =>
             '--intro': `${introH}px`,
             '--out': linesOut,
             '--nout': numbersOut,
+            '--prog': progress,
           }
         : undefined
     "
@@ -647,6 +650,7 @@ const sceneState = (i: number) =>
   column-gap: 10px;
 }
 .ruler {
+  position: relative;
   grid-row: 1 / -1;
   background: repeating-linear-gradient(
       to bottom,
@@ -654,6 +658,20 @@ const sceneState = (i: number) =>
       transparent 1px 7px
     )
     left / 8px 100% no-repeat;
+}
+/* Scroll progress: the same ticks in the primary colour, filled from the
+   top as the reader moves through the steps. Scrubbed, so no transition. */
+.ruler::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+      to bottom,
+      var(--green-2) 0 1px,
+      transparent 1px 7px
+    )
+    left / 8px 100% no-repeat;
+  clip-path: inset(0 0 calc((1 - var(--prog, 0)) * 100%) 0);
 }
 .live .view {
   overflow: clip;

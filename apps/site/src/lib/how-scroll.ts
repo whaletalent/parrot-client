@@ -48,6 +48,9 @@ export interface Phase {
   linesOut: number;
   /** The active step, 0-based. */
   active: number;
+  /** 0..1, scrubbed: how far through the steps the reader has scrolled,
+   *  from the reveal to the end of the exit. Drives the ruler's fill. */
+  progress: number;
 }
 
 export function phase(p: number): Phase {
@@ -62,6 +65,7 @@ export function phase(p: number): Phase {
     numbersOut: range(p, SCENE.numbersOut),
     linesOut: range(p, SCENE.linesOut) ** 1.6,
     active: p < s2 ? 0 : p < s3 ? 1 : 2,
+    progress: range(p, [SCENE.steps[0], SCENE.linesOut[1]]),
   };
 }
 
