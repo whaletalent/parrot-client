@@ -3,6 +3,7 @@ import {
   ALL_EMOJI,
   CATEGORIES,
   findEmoji,
+  fold,
   searchEmoji,
 } from "../src/emoji/data";
 import { insertAt } from "../src/emoji/insert";
@@ -27,9 +28,29 @@ describe("emoji data", () => {
   it("gives every emoji lowercase keywords and no ZWJ or skin tones", () => {
     for (const e of ALL_EMOJI) {
       expect(e.char, e.char).toMatch(/^\p{Extended_Pictographic}️?$/u);
-      expect(e.keywords.length, e.char).toBeGreaterThan(0);
-      for (const k of e.keywords) expect(k, e.char).toMatch(/^[a-z-]+$/);
+      expect(e.keywords.en.length, e.char).toBeGreaterThan(0);
+      for (const k of e.keywords.en) expect(k, e.char).toMatch(/^[a-z-]+$/);
     }
+  });
+
+  it("gives every emoji lowercase Portuguese keywords, accents in NFC", () => {
+    for (const e of ALL_EMOJI) {
+      expect(e.keywords["pt-BR"].length, e.char).toBeGreaterThan(0);
+      for (const k of e.keywords["pt-BR"]) {
+        expect(k, e.char).toMatch(/^[\p{Ll}-]+$/u);
+        expect(k, e.char).toBe(k.normalize("NFC"));
+      }
+    }
+  });
+
+  it("names each emoji by its first keyword in the UI language", () => {
+    const parrot = findEmoji("🦜")!;
+    expect(STRINGS.en.emojiName(parrot)).toBe("parrot");
+    expect(STRINGS["pt-BR"].emojiName(parrot)).toBe("papagaio");
+    expect(STRINGS["pt-BR"].emojiName(findEmoji("👍")!)).toBe("joinha");
+    for (const e of ALL_EMOJI)
+      for (const t of Object.values(STRINGS))
+        expect(t.emojiName(e), e.char).toBeTruthy();
   });
 
   it("has non-empty categories, each with an icon and a name in every language", () => {
@@ -43,7 +64,7 @@ describe("emoji data", () => {
   });
 
   it("finds an emoji by its character", () => {
-    expect(findEmoji("🦜")?.keywords[0]).toBe("parrot");
+    expect(findEmoji("🦜")?.keywords.en[0]).toBe("parrot");
     expect(findEmoji("x")).toBeUndefined();
   });
 });
@@ -69,6 +90,34 @@ describe("searchEmoji", () => {
     expect(chars("")).toEqual([]);
     expect(chars("   ")).toEqual([]);
     expect(chars("zzzqqq")).toEqual([]);
+  });
+
+  it("matches Portuguese keywords, whatever the UI language", () => {
+    expect(chars("cachorro")).toEqual(["🐶"]);
+    expect(chars("pizza")).toEqual(["🍕"]);
+    expect(chars("fogo")).toEqual(["🔥"]);
+    expect(chars("joinha")).toEqual(["👍"]);
+    expect(chars("risada")).toEqual(expect.arrayContaining(["😄", "😂"]));
+    expect(chars("festa")).toEqual(expect.arrayContaining(["🥳", "🎉"]));
+    expect(chars("coração verde")).toEqual(["💚"]);
+    // Languages mix within one query.
+    expect(chars("heart verde")).toEqual(["💚"]);
+  });
+
+  it("ignores accents and case on both sides", () => {
+    expect(fold("Coração")).toBe("coracao");
+    const hearts = chars("coração");
+    expect(hearts).toEqual(expect.arrayContaining(["❤️", "💚", "💙", "💔"]));
+    expect(chars("coracao")).toEqual(hearts);
+    expect(chars("CORAÇÃO")).toEqual(hearts);
+    // Decomposed input (NFD), as some keyboards send it.
+    expect(chars("coração".normalize("NFD"))).toEqual(hearts);
+    expect(chars("leao")).toEqual(["🦁"]);
+    expect(chars("cafe")).toEqual(["☕"]);
+  });
+
+  it("still matches an emoji with VS16 typed as the query", () => {
+    expect(chars("❤️")).toEqual(["❤️"]);
   });
 
   it("keeps category order", () => {

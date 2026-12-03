@@ -1,5 +1,5 @@
 import { decodeClaimsUnverified, LIMITS } from "@parrot/protocol";
-import type { CategoryId } from "./emoji/data";
+import type { CategoryId, Emoji } from "./emoji/data";
 
 export type Lang = "en" | "pt-BR";
 
@@ -24,6 +24,8 @@ export type Strings = {
   emojiSearch: string;
   emojiRecent: string;
   emojiCategories: Record<CategoryId, string>;
+  /** An emoji's accessible name: its first keyword in this language. */
+  emojiName: (e: Emoji) => string;
   /** Announced as the search filters; 0 is "no results". */
   emojiResults: (n: number) => string;
 };
@@ -57,6 +59,7 @@ export const STRINGS: Record<Lang, Strings> = {
       objects: "Objects",
       symbols: "Symbols",
     },
+    emojiName: (e) => e.keywords.en[0]!,
     emojiResults: (n) =>
       n === 0 ? "No emoji found" : n === 1 ? "1 emoji" : `${n} emoji`,
   },
@@ -88,6 +91,7 @@ export const STRINGS: Record<Lang, Strings> = {
       objects: "Objetos",
       symbols: "Símbolos",
     },
+    emojiName: (e) => e.keywords["pt-BR"][0]!,
     emojiResults: (n) =>
       n === 0 ? "Nenhum emoji encontrado" : n === 1 ? "1 emoji" : `${n} emojis`,
   },

@@ -147,6 +147,31 @@ describe("emoji picker", () => {
     expect($$(el, "[role=tab]")[0]!.getAttribute("aria-label")).toBe(
       "Carinhas",
     );
+    expect(emoji(el)[0]!.getAttribute("aria-label")).toBe("sorrindo");
+  });
+
+  it("names emoji in Portuguese and finds English words too", async () => {
+    const el = await online({ lang: "pt-BR" });
+    await open(el);
+    await typeSearch(el, "coracao");
+    expect(emoji(el).map((b) => b.getAttribute("aria-label"))).toContain(
+      "coração",
+    );
+    await typeSearch(el, "dog");
+    expect(emoji(el).map((b) => b.getAttribute("aria-label"))).toEqual([
+      "cachorro",
+    ]);
+  });
+
+  it("names emoji in English and finds Portuguese words too", async () => {
+    const el = await online({ lang: "en" });
+    await open(el);
+    await typeSearch(el, "cachorro");
+    expect(emoji(el).map((b) => b.getAttribute("aria-label"))).toEqual(["dog"]);
+    await typeSearch(el, "joinha");
+    expect(emoji(el).map((b) => b.getAttribute("aria-label"))).toEqual([
+      "thumbs",
+    ]);
   });
 
   it("closes on Escape and gives focus back to the button", async () => {
