@@ -8,7 +8,6 @@ import Styling from "./sections/Styling.vue";
 import Fragments from "./sections/Fragments.vue";
 import Events from "./sections/Events.vue";
 import Versions from "./sections/Versions.vue";
-import InScrawl from "./sections/InScrawl.vue";
 import Footer from "./sections/Footer.vue";
 </script>
 
@@ -33,7 +32,6 @@ import Footer from "./sections/Footer.vue";
     <Fragments />
     <Events />
     <Versions />
-    <InScrawl />
   </main>
   <Footer />
 </template>

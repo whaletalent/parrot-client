@@ -22,9 +22,9 @@ describe("playground", () => {
     );
   });
 
-  it("Scrawl preset only uses CONTRACT tokens", () => {
+  it("presets only use CONTRACT tokens", () => {
     const known: readonly string[] = CONTRACT.tokens;
-    expect(Object.keys(presets.Scrawl).length).toBeGreaterThan(0);
+    expect(Object.keys(presets.Paper).length).toBeGreaterThan(0);
     for (const preset of Object.values(presets))
       for (const name of Object.keys(preset)) expect(known).toContain(name);
     expect(presets.Neutral).toEqual({});
@@ -32,9 +32,9 @@ describe("playground", () => {
 
   it("applying a preset sets CSS variables on the wrapper", () => {
     const wrapper = document.createElement("div");
-    applyValues(wrapper, presets.Scrawl);
+    applyValues(wrapper, presets.Paper);
     expect(wrapper.style.getPropertyValue("--parrot-accent")).toBe(
-      presets.Scrawl["--parrot-accent"],
+      presets.Paper["--parrot-accent"],
     );
     applyValues(wrapper, presets.Neutral);
     expect(wrapper.style.getPropertyValue("--parrot-accent")).toBe("");
@@ -115,7 +115,7 @@ describe("token source", () => {
 
 describe("token reset and sanitising", () => {
   it("reset removes the token from values and from toCss", () => {
-    const values: TokenValues = { ...presets.Scrawl };
+    const values: TokenValues = { ...presets.Paper };
     const after = resetToken(values, "--parrot-accent");
     expect("--parrot-accent" in after).toBe(false);
     expect(toCss(after)).not.toContain("--parrot-accent:");
