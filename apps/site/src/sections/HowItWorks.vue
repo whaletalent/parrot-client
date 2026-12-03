@@ -8,7 +8,13 @@
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { PARROT_URL } from "../config";
 import { loadSnippet, placeSnippet, tokenSnippet } from "../lib/snippets";
-import { SCENE, listOffset, phase, revealDelay } from "../lib/how-scroll";
+import {
+  SCENE,
+  listOffset,
+  phase,
+  revealDelay,
+  sceneAt,
+} from "../lib/how-scroll";
 import CodeWindow from "../components/CodeWindow.vue";
 import MockChat from "../components/MockChat.vue";
 import type { Line } from "../lib/conversation";
@@ -95,7 +101,7 @@ function measure() {
 function frame() {
   raf = 0;
   if (!live.value || !track.value) return;
-  const ph = phase(-track.value.getBoundingClientRect().top);
+  const ph = phase(sceneAt(track.value.getBoundingClientRect().top));
   enter.value = ph.enter;
   settle.value = ph.settle;
   numbersOut.value = ph.numbersOut;
@@ -193,7 +199,7 @@ const sceneState = (i: number) =>
     :style="
       live
         ? {
-            '--len': `${SCENE.length}px`,
+            '--len': `${SCENE.length - SCENE.lead}px`,
             '--intro': `${introH}px`,
             '--out': linesOut,
             '--nout': numbersOut,
@@ -409,7 +415,7 @@ const sceneState = (i: number) =>
 /* ---------- Pinned, scroll-driven ---------- */
 .live {
   /* #how lands with the panel in and step 1 up. */
-  scroll-margin-top: calc(-1000px - var(--intro, 0px));
+  scroll-margin-top: calc(-1 * var(--intro, 0px));
 }
 .live .intro {
   padding: clamp(56px, 8vw, 120px) var(--gutter) 0;

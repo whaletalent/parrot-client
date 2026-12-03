@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { SCENE, listOffset, phase, revealDelay } from "../src/lib/how-scroll";
+import {
+  SCENE,
+  listOffset,
+  phase,
+  revealDelay,
+  sceneAt,
+} from "../src/lib/how-scroll";
 
 describe("how-it-works scene", () => {
   it("rests before the pin: panel below the fold, nothing revealed", () => {
@@ -55,5 +61,16 @@ describe("how-it-works scene", () => {
     expect(revealDelay(0)).toBe(0);
     expect(revealDelay(1)).toBe(352);
     expect(revealDelay(3) - revealDelay(2)).toBe(117);
+  });
+});
+
+describe("sceneAt", () => {
+  it("runs the scene ahead of the pin so the steps are up when it pins", () => {
+    expect(phase(sceneAt(0)).shown).toBe(true);
+    expect(phase(sceneAt(0)).active).toBe(0);
+    expect(phase(sceneAt(0)).enter).toBe(1);
+  });
+  it("ends the exit before the pin lets go", () => {
+    expect(phase(sceneAt(-(SCENE.length - SCENE.lead))).linesOut).toBe(1);
   });
 });

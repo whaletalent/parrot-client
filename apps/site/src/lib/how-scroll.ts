@@ -18,7 +18,14 @@ export const SCENE = {
   numbersOut: [4680, 4800] as const,
   linesOut: [4810, 4950] as const,
   length: 5000,
+  /** The scene runs this far ahead of the pin: the panel and the windows
+   *  arrive while the stage scrolls in under the section heading, and the
+   *  steps are already up when it pins. The pin is `length - lead` long. */
+  lead: 1400,
 };
+
+/** Scene position for a stage whose top is `top` px below the viewport top. */
+export const sceneAt = (top: number): number => SCENE.lead - top;
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
