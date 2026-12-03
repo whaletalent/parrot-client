@@ -20,8 +20,6 @@ Parrot is a chat that other products embed as a microfrontend. A host page loads
 - **Trust comes from the host's server.** The host signs who the user is and which room they are in; Parrot never trusts the browser for identity.
 - **Fails quietly.** If Parrot is down, the widget shows a banner and emits events; it never throws into the host page.
 
-Scrawl integration: planned.
-
 ## Embed it
 
 ```html
@@ -228,7 +226,7 @@ After changing `contract.ts`, refresh the tables above with `node scripts/contra
 
 One-time setup:
 
-1. Set the Worker secret: `npx wrangler secret put DEMO_SECRET` (from `apps/worker`). `DEMO_SECRET` is the secret of the `playground` tenant, used by `/demo/token`. Each other tenant listed in `TENANTS` (in `wrangler.toml`) needs `TENANT_SECRET_<ID>`; production lists only `playground` until the Scrawl integration ships, when `scrawl` and `TENANT_SECRET_SCRAWL` are added.
+1. Set the Worker secret: `npx wrangler secret put DEMO_SECRET` (from `apps/worker`). `DEMO_SECRET` is the secret of the `playground` tenant, used by `/demo/token`. Each other tenant listed in `TENANTS` (in `wrangler.toml`) needs `TENANT_SECRET_<ID>`; production lists only `playground`. To add a host, list its tenant id and origins in `TENANTS` and set `TENANT_SECRET_<ID>` with `npx wrangler secret put`.
 2. Add the GitHub repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 3. After the first Worker deploy, set the repository variable `PARROT_URL` to the Worker URL (`https://parrot.<your-subdomain>.workers.dev`). The site build fails without it.
 4. In the repository settings, set Pages source to GitHub Actions.
