@@ -189,14 +189,17 @@ const EVENTS = [
   align-self: flex-end;
   border-radius: 14px 14px 5px 14px;
   color: #fff;
+  /* The resting colour: reduced motion stops the cycle on it. Every step
+     keeps white text at 4.5:1 or more. */
+  background: #117f4c;
   animation: tint 6s steps(1) infinite;
 }
 @keyframes tint {
   0% {
-    background: #15985d;
+    background: #117f4c;
   }
   25% {
-    background: #e4574a;
+    background: #c84c40;
   }
   50% {
     background: #2f4858;
