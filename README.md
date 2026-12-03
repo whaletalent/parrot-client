@@ -2,11 +2,11 @@
 
 A realtime chat you embed in any page as web components, loaded at runtime from a Cloudflare Worker: one script tag, no npm, no host build.
 
-[![CI](https://github.com/whaletalent/parrot/actions/workflows/ci.yml/badge.svg)](https://github.com/whaletalent/parrot/actions/workflows/ci.yml)
-[![Deploy site](https://github.com/whaletalent/parrot/actions/workflows/deploy-site.yml/badge.svg)](https://github.com/whaletalent/parrot/actions/workflows/deploy-site.yml)
-[![Deploy worker](https://github.com/whaletalent/parrot/actions/workflows/deploy-worker.yml/badge.svg)](https://github.com/whaletalent/parrot/actions/workflows/deploy-worker.yml)
+[![CI](https://github.com/whaletalent/parrot-client/actions/workflows/ci.yml/badge.svg)](https://github.com/whaletalent/parrot-client/actions/workflows/ci.yml)
+[![Deploy site](https://github.com/whaletalent/parrot-client/actions/workflows/deploy-site.yml/badge.svg)](https://github.com/whaletalent/parrot-client/actions/workflows/deploy-site.yml)
+[![Deploy worker](https://github.com/whaletalent/parrot-client/actions/workflows/deploy-worker.yml/badge.svg)](https://github.com/whaletalent/parrot-client/actions/workflows/deploy-worker.yml)
 
-**▶ Live: https://whaletalent.github.io/parrot/**
+**▶ Live: https://whaletalent.github.io/parrot-client/**
 
 ![The Parrot playground: a live chat room in the default design on the left, with presence and the unread badge above it; mode, accent and radius controls and the CSS to copy on the right](docs/screenshot.png)
 

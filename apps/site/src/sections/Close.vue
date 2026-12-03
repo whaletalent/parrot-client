@@ -15,7 +15,9 @@ import illustration from "../assets/put-a-parrot.svg";
           <a class="btn btn-main" href="#design"
             >Try the playground <span class="arr" aria-hidden="true">→</span></a
           >
-          <a class="btn btn-ghost" href="https://github.com/whaletalent/parrot"
+          <a
+            class="btn btn-ghost"
+            href="https://github.com/whaletalent/parrot-client"
             >Read on GitHub</a
           >
         </div>

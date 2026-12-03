@@ -112,9 +112,9 @@ e2e/                 Playwright: two browsers chatting, fragments, failure state
 
 `server.js`, `src/` (old Vuetify app), Socket.IO, Express and Vuetify are deleted.
 
-The GitHub repository is renamed from `whaletalent/parrot-client` to `whaletalent/parrot` (owner's
-decision); the site is served at `https://whaletalent.github.io/parrot/` and GitHub redirects the
-old name. The local folder and the SSH remote are updated to match.
+The GitHub repository keeps its name, `whaletalent/parrot-client` (owner's decision, revising an
+earlier plan to rename it to `whaletalent/parrot`); the site is served at
+`https://whaletalent.github.io/parrot-client/`.
 
 ### 5.2 Runtime overview
 

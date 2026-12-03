@@ -2,8 +2,9 @@ import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  // Served from https://<owner>.github.io/parrot/
-  base: "/parrot/",
+  // GitHub Pages serves the repo whaletalent/parrot-client at
+  // https://whaletalent.github.io/parrot-client/
+  base: "/parrot-client/",
   plugins: [
     vue({
       template: {

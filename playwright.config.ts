@@ -32,7 +32,7 @@ export default defineConfig({
       command:
         "npm run build -w @parrot/site && npm run preview -w @parrot/site -- --port 4173 --strictPort",
       env: { VITE_PARROT_URL: "http://localhost:8787" },
-      url: "http://localhost:4173/parrot/",
+      url: "http://localhost:4173/parrot-client/",
       timeout: 120_000,
       reuseExistingServer: false,
     },

@@ -5,7 +5,7 @@ import { expect, type Browser, type Page } from "@playwright/test";
 export const WORKER = "http://localhost:8787";
 export const FIXTURES = "http://localhost:4175";
 export const REACT_HOST = "http://localhost:4174";
-export const SITE = "http://localhost:4173/parrot/";
+export const SITE = "http://localhost:4173/parrot-client/";
 
 /** `DEMO_SECRET` from the Worker's local `.dev.vars` (written by serve-worker.mjs if missing). */
 function demoSecret(): string {

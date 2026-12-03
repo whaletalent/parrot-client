@@ -21,7 +21,10 @@ namespace_id = "1001"
 simple = { limit = 10, period = 60 }
 
 [vars]
-# Add "scrawl" (and its TENANT_SECRET_SCRAWL secret) when the Scrawl integration ships.
+# Tenants: id -> allowed origins (scheme + host, no path: the Pages site at
+# /parrot-client/ is the origin https://whaletalent.github.io). To add a host,
+# list its tenant id and origins here and set TENANT_SECRET_<ID> with
+# `npx wrangler secret put`.
 TENANTS = '{"playground":{"origins":["https://whaletalent.github.io"]}}'
 
 [env.dev]

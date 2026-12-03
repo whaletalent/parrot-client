@@ -7,7 +7,7 @@ import ParrotLogo from "../components/ParrotLogo.vue";
     <div class="wrap">
       <a class="brand" href="#top"><ParrotLogo class="logo" />Parrot</a>
       <span>MIT</span>
-      <a href="https://github.com/whaletalent/parrot">GitHub</a>
+      <a href="https://github.com/whaletalent/parrot-client">GitHub</a>
       <span>Built with Vue, rendered as web components.</span>
     </div>
   </footer>
