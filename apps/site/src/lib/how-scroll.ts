@@ -1,7 +1,7 @@
 /**
  * The How-it-works scene, as a function of scroll. The stage is pinned for
  * `LENGTH` px; `p` is how far the page has scrolled past the pin start.
- * Thresholds follow the reference scene at 1440×900 (see .reanimate/how).
+ * Thresholds follow the reference scene, measured at 1440×900.
  */
 export const SCENE = {
   /** The panel rises in from below the fold over this range… */

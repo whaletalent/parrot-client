@@ -2,7 +2,7 @@
 // How it works: a pinned scene. Scrolling scrubs the panel in, reveals the
 // three steps, then switches the active step at fixed marks; each switch
 // moves the list and the panel's "camera" on the same spring. The motion is
-// cloned from a reference scene (see .reanimate/how/spec.md); the windows
+// cloned from a reference scene, frame by frame at 1440×900; the windows
 // are Parrot's own. Reduced motion, and screens too small to pin, get every
 // step beside its window, at rest.
 import { onBeforeUnmount, onMounted, ref } from "vue";
