@@ -28,12 +28,11 @@ test("an unreachable bundle leaves the site usable", async ({ page }) => {
   await page.goto(SITE);
 
   await expect(page.getByText("Parrot is unreachable")).toBeVisible();
-  // The rest of the page still works: a preset button toggles.
-  const preset = page
-    .getByRole("group", { name: "Presets" })
-    .getByRole("button")
-    .last();
-  await preset.click();
-  await expect(preset).toHaveAttribute("aria-pressed", "true");
+  // The rest of the page still works: the Mode control toggles.
+  const dark = page
+    .getByRole("group", { name: "Mode" })
+    .getByRole("button", { name: "Dark" });
+  await dark.click();
+  await expect(dark).toHaveAttribute("aria-pressed", "true");
   expect(errors).toEqual([]);
 });

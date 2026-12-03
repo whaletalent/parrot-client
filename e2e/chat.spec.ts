@@ -27,12 +27,10 @@ test("the site playground loads the widget with a demo token", async ({
   const errors: Error[] = [];
   page.on("pageerror", (e) => errors.push(e));
   await page.goto(SITE);
-  const chat = page.locator("#playground parrot-chat");
+  const chat = page.locator("#design parrot-chat");
   await expect(chat).toHaveAttribute("token", /^ey/);
   // Online: the composer is enabled once text is typed, and the visitor is present.
-  await expect(
-    page.locator("#playground [part=presence-item]"),
-  ).not.toHaveCount(0);
+  await expect(page.locator("#design [part=presence-item]")).not.toHaveCount(0);
   await expect(chat.locator("[part=banner]")).toHaveCount(0);
   await chat.locator("[part=input]").fill("smoke");
   await expect(chat.locator("[part=send-button]")).toBeEnabled();

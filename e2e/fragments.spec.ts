@@ -15,9 +15,9 @@ test("badge counts while the chat is closed and clears when opened", async ({
   await send(writer, "two");
   await expect(badge).toHaveText("2");
   await expect(badge).toBeVisible();
-  // Default theme: accent fill and accent text (light-dark() survives the build).
-  await expect(badge).toHaveCSS("background-color", "rgb(37, 99, 235)");
-  await expect(badge).toHaveCSS("color", "rgb(255, 255, 255)");
+  // Default theme: unread is beak yellow with dark text.
+  await expect(badge).toHaveCSS("background-color", "rgb(247, 227, 130)");
+  await expect(badge).toHaveCSS("color", "rgb(42, 36, 16)");
 
   await reader
     .locator("parrot-chat")
