@@ -106,6 +106,7 @@
 }
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: var(--nav-h);
 }
 body {
   margin: 0;

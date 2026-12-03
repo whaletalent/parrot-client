@@ -67,6 +67,11 @@ const list = ref<HTMLElement | null>(null);
 const items = ref<HTMLElement[]>([]);
 const scenes = ref<HTMLElement[]>([]);
 
+/** Laid out in its final mode (pinned or static): the page below has its
+ *  real offsets from here on, so a deep link can scroll. */
+const emit = defineEmits<{ ready: [] }>();
+let laidOut = false;
+
 /** Pinned and scroll-driven; false renders the static layout. */
 const live = ref(false);
 const enter = ref(0);
@@ -162,6 +167,10 @@ function setMode() {
   requestAnimationFrame(() => {
     measure();
     frame();
+    if (!laidOut) {
+      laidOut = true;
+      emit("ready");
+    }
   });
 }
 
@@ -422,8 +431,9 @@ const sceneState = (i: number) =>
 
 /* ---------- Pinned, scroll-driven ---------- */
 .live {
-  /* #how lands with the panel in and step 1 up. */
-  scroll-margin-top: calc(-1 * var(--intro, 0px));
+  /* #how lands with the panel in and step 1 up: past the heading, and past
+     the nav's scroll-padding too (the stage is pinned under the nav). */
+  scroll-margin-top: calc(-1 * var(--intro, 0px) - var(--nav-h));
 }
 .live .intro {
   padding: clamp(56px, 8vw, 120px) var(--gutter) 0;
